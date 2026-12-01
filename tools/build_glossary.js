@@ -110,7 +110,7 @@ function add(rule, s, bi, rawTerm, def) {
 
 for (const v of window.KRC_DATA.vols) for (const s of v.sections) {
   // 용어 절: '용어의 정의', '조위 관련용어', '정의', '…의 정의' ('전양정의 결정'은 아님)
-  const glossSec = /용어|약어|(^|의 |\s)정의$/.test(s.title) && s.id !== '7-3.2.3';   // 7-3.2.3은 시방서 문장 쓰는 법
+  const glossSec = /용어|약어|(^|의 |\s)정의$/.test(s.title) && s.id !== '7-3.2.3' && !s.id.startsWith('7-2.14');   // 7-3.2.3은 시방서 문장 쓰는 법, 7-2.14(용어 및 약어)는 도면에 용어·약어를 쓰는 규칙(정의 아님)
   s.blocks.forEach((b, bi) => {
     if (b.t === 'p' && !b.caption_of_prev) {
       const t = S.plainText(b).trim();

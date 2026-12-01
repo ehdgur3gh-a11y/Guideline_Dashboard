@@ -24,6 +24,11 @@ INLINE_CTRL = {4, 5, 6, 7, 8, 9, 19, 20}                       # 인라인 제�
 TAG_PARA_HEADER, TAG_PARA_TEXT, TAG_CTRL_HEADER, TAG_LIST_HEADER = 66, 67, 71, 72
 TAG_TABLE, TAG_EQEDIT = 77, 88
 TAG_CHAR_SHAPE, TAG_PARA_CHAR_SHAPE = 21, 68
+TAG_NUMBERING, TAG_PARA_SHAPE = 23, 25
+
+# 문단 번호(한글 자동 번호 '(1)·(2)…'): 글자로 저장되지 않고 문단 모양이 가리키는 번호 정의로 그려진다 (제7편 2장 126곳)
+PARA_HEADS = []   # 문단 모양 번호 → (머리 종류 0 없음·1 개요·2 번호·3 글머리표, 수준 0~6, 번호 정의 번호 1~)
+NUMBERINGS = []   # 번호 정의 → 수준 7개 [(형식 '(^4)', 번호 모양, 시작 번호)]
 
 # 글자 모양 번호 → '' | 'sup' | 'sub'  (파일을 읽을 때마다 read_tree가 채운다)
 SCRIPT_SHAPES = []
@@ -79,8 +84,11 @@ def read_tree(path):
 
 
 def read_char_shapes(ole, compressed):
-    """DocInfo의 글자 모양(CHAR_SHAPE)에서 위첨자(속성 15번 비트)·아래첨자(16번 비트)를 읽는다."""
+    """DocInfo의 글자 모양(CHAR_SHAPE)에서 위첨자(속성 15번 비트)·아래첨자(16번 비트)를 읽는다.
+    문단 모양(PARA_SHAPE)의 머리 종류·수준·번호 정의, 번호 정의(NUMBERING)의 수준별 형식도 함께 읽는다."""
     SCRIPT_SHAPES.clear()
+    PARA_HEADS.clear()
+    NUMBERINGS.clear()
     data = ole.openstream('DocInfo').read()
     if compressed:
         data = zlib.decompress(data, -15)
@@ -95,7 +103,66 @@ def read_char_shapes(ole, compressed):
         if tag == TAG_CHAR_SHAPE:
             attr = struct.unpack_from('<I', data, i + 46)[0] if size >= 50 else 0
             SCRIPT_SHAPES.append('sup' if attr >> 15 & 1 else 'sub' if attr >> 16 & 1 else '')
+        elif tag == TAG_PARA_SHAPE:
+            p1 = struct.unpack_from('<I', data, i)[0] if size >= 4 else 0
+            nid = struct.unpack_from('<H', data, i + 30)[0] if size >= 32 else 0
+            PARA_HEADS.append(((p1 >> 23) & 3, (p1 >> 25) & 7, nid))
+        elif tag == TAG_NUMBERING:
+            raw, off, levels = data[i:i + size], 0, []
+            try:
+                for _ in range(7):
+                    prop = struct.unpack_from('<I', raw, off)[0]
+                    off += 12
+                    n = struct.unpack_from('<H', raw, off)[0]
+                    off += 2
+                    levels.append([raw[off:off + n * 2].decode('utf-16le', 'replace'), (prop >> 5) & 0xF, 1])
+                    off += n * 2
+                off += 2   # 시작 번호(문서 전체)
+                if off + 28 <= len(raw):
+                    for k, s in enumerate(struct.unpack_from('<7I', raw, off)):
+                        levels[k][2] = s or 1
+            except struct.error:
+                pass
+            NUMBERINGS.append(levels)
         i += size
+
+
+NUM_HANGUL = '가나다라마바사아자차카타파하'
+NUM_CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
+
+
+def num_shape(v, shape):
+    """번호 모양: 0 1,2,3 · 1 ①②③ · 8 가,나,다 (그 밖은 숫자로)"""
+    if shape == 1 and 1 <= v <= len(NUM_CIRCLED):
+        return NUM_CIRCLED[v - 1]
+    if shape == 8 and 1 <= v <= len(NUM_HANGUL):
+        return NUM_HANGUL[v - 1]
+    return str(v)
+
+
+class ParaNumbers:
+    """본문(맨 바깥) 문단 차례대로 번호 정의마다 수준별 번호를 센다 — 한 수준이 늘면 그 아래 수준은 처음부터."""
+    def __init__(self):
+        self.cnt = {}
+
+    def next(self, pnode):
+        if len(pnode.raw) < 10 or not PARA_HEADS:
+            return ''
+        psid = struct.unpack_from('<H', pnode.raw, 8)[0]
+        if psid >= len(PARA_HEADS):
+            return ''
+        kind, lvl, nid = PARA_HEADS[psid]
+        if kind != 2 or not 1 <= nid <= len(NUMBERINGS):
+            return ''
+        levels = NUMBERINGS[nid - 1]
+        c = self.cnt.setdefault(nid, [0] * 7)
+        c[lvl] = c[lvl] + 1 if c[lvl] else levels[lvl][2]
+        for j in range(lvl + 1, 7):
+            c[j] = 0
+        fmt = levels[lvl][0]
+        if '^' not in fmt:   # 번호 자리가 없는 형식('' 또는 고정 글 '2.7')은 붙이지 않는다
+            return ''
+        return re.sub(r'\^(\d)', lambda m: num_shape(c[int(m.group(1)) - 1] or levels[int(m.group(1)) - 1][2], levels[int(m.group(1)) - 1][1]), fmt)
 
 
 def ctrl_id(node):
@@ -445,9 +512,11 @@ def extract_volume(path):
         }
         sections.append(current)
 
+    numbers = ParaNumbers()
     for p in tree.kids:
         if p.tag != TAG_PARA_HEADER:
             continue
+        number = numbers.next(p)   # 번호는 모든 문단 차례대로 센다(머리말·표지 문단이 끼어도 순서가 맞게)
         sink = []
         runs = para_runs(p, sink)
         text = runs_text(runs).strip()
@@ -519,6 +588,10 @@ def extract_volume(path):
         if current is None:                           # 표지·목차 영역
             continue
         if text:
+            if number and not text.startswith(number):
+                text = f'{number} {text}'
+                runs = [f'{number} '] + runs
+                stats['para_numbers'] = stats.get('para_numbers', 0) + 1
             block = {'t': 'p', 'text': text}
             if any(isinstance(r, dict) for r in runs):
                 block['runs'] = runs
