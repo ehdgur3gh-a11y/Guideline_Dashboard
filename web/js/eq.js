@@ -160,12 +160,22 @@
       return html;
     }
 
+    // 원문이 'H^3/2'·'h^1/3'처럼 중괄호 없이 분수를 지수로 쓴 곳(한글은 H^(3/2)로 보인다) — 숫자/숫자가 빈칸 없이 붙어 있고
+    // 바로 뒤에 글자가 붙지 않았을 때만 한 덩어리로(‘V^2/2g’ 같은 꼴은 그대로)
+    function scriptArg() {
+      const a = toks[p], b = toks[p + 1], c = toks[p + 2], d = toks[p + 3];
+      if (a && a.k === 'num' && b && b.k === 'ch' && b.v === '/' && !b.gap && c && c.k === 'num' && !c.gap && !(d && !d.gap && (d.k === 'word' || d.k === 'num'))) {
+        p += 3;
+        return `${a.v}/${c.v}`;
+      }
+      return atom();
+    }
     function atomWithScripts() {
       let base = atom();
       for (;;) {
         const t = peek();
         if (!t) break;
-        if (t.k === '^' || (t.k === 'word' && t.v.toLowerCase() === 'sup')) { p++; base += `<sup>${atom()}</sup>`; continue; }
+        if (t.k === '^' || (t.k === 'word' && t.v.toLowerCase() === 'sup')) { p++; base += `<sup>${scriptArg()}</sup>`; continue; }
         if (t.k === '_' || (t.k === 'word' && t.v.toLowerCase() === 'sub')) { p++; base += `<sub>${atom()}</sub>`; continue; }
         break;
       }

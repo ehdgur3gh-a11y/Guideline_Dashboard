@@ -240,32 +240,46 @@ def has_eq(runs):
     return any(isinstance(r, dict) and 'eq' in r for r in runs)
 
 
-def list_paragraph_runs(paras):
-    """표 셀·글상자 안 문단들 → (글, runs). 셀 안에 든 그림(흐름도 상자)·표의 글도 함께 넣는다.
-    runs는 수식·첨자가 있을 때만(화면에서 그리기 위해) 돌려주고, 없으면 None."""
-    out, runs, has_obj = [], [], False
+def paragraph_lines(paras):
+    """표 셀·글상자 안 문단들 → [(글, runs)] 줄 목록. 빈 문단은 ('', []) 로 남긴다(줄 쌓기 표의 줄 맞춤에 쓴다).
+    셀 안에 든 그림(흐름도 상자)·표의 글도 줄로 넣는다 — 안쪽 표 칸에 수식이 있으면 runs째(수식 문법이 글로 보이지 않게)."""
+    lines = []
     for p in paras:
         nested = []
         pr = para_runs(p, nested)
         t = runs_text(pr).strip()
-        if t:
-            out.append(t)
-            if runs:
-                runs.append('\n')
-            runs.extend(pr)
-            has_obj = has_obj or any(isinstance(r, dict) for r in pr)
+        lines.append((t, pr) if t else ('', []))
         for b in nested:
-            extra = []
             if b['t'] == 'fig' and b.get('caption'):
-                extra.append(b['caption'])
+                lines.append((b['caption'], [b['caption']]))
             elif b['t'] == 'table':
                 if b.get('caption'):
-                    extra.append(b['caption'])
-                extra.extend(c['text'] for c in b['cells'] if c['text'])
-            for x in extra:
-                out.append(x)
-                runs.extend(['\n', x] if runs else [x])
-    return '\n'.join(out), (runs if has_obj else None)
+                    lines.append((b['caption'], [b['caption']]))
+                for c in b['cells']:
+                    if c['text']:
+                        lines.append((c['text'], c.get('runs') or [c['text']]))
+    return lines
+
+
+def join_lines(lines, keep_empty=False):
+    """줄 목록 → (글, runs). keep_empty면 빈 줄을 남기되 끝의 빈 줄은 뗀다. runs는 수식·첨자가 있을 때만."""
+    if keep_empty:
+        while lines and not lines[-1][0]:
+            lines = lines[:-1]
+    else:
+        lines = [x for x in lines if x[0]]
+    runs, has_obj = [], False
+    for i, (_, pr) in enumerate(lines):
+        if i:
+            runs.append('\n')
+        runs.extend(pr)
+        has_obj = has_obj or any(isinstance(r, dict) for r in pr)
+    return '\n'.join(t for t, _ in lines), (runs if has_obj else None)
+
+
+def list_paragraph_runs(paras):
+    """표 셀·글상자 안 문단들 → (글, runs). runs는 수식·첨자가 있을 때만(화면에서 그리기 위해) 돌려주고, 없으면 None."""
+    return join_lines(paragraph_lines(paras))
 
 
 def list_paragraph_text(paras):
@@ -288,8 +302,15 @@ def parse_table(ctrl):
                 cur = None
         elif k.tag == TAG_PARA_HEADER:
             (cur['_p'] if cur is not None else caption_paras).append(k)
+    # 한 칸에 여러 줄을 쌓아 행을 대신한 표(조도계수·펌프 효율 등): 칸 안의 빈 줄을 버리면 값이 위로 밀려 다른 행에 붙는다(25차 검토).
+    # 그 행에 두 줄 넘게 쌓인 칸이 하나라도 있으면, 그 행의 칸들은 빈 줄을 남겨 줄 번호가 맞게 한다(화면은 위 맞춤 · 줄바꿈 그대로).
     for cell in cells:
-        text, runs = list_paragraph_runs(cell.pop('_p'))
+        cell['_l'] = paragraph_lines(cell.pop('_p'))
+    stacked = {cell['r'] for cell in cells if sum(1 for t, _ in cell['_l'] if t) >= 2}
+    for cell in cells:
+        lines = cell.pop('_l')
+        keep = cell['r'] in stacked and any(t for t, _ in lines)
+        text, runs = join_lines(lines, keep_empty=keep)
         cell['text'] = text
         if runs:
             cell['runs'] = runs

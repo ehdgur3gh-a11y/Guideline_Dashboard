@@ -100,6 +100,23 @@ for key, label, cols in TYPES:
             lim = SUSPECT.get((key, c))
             if lim and isinstance(v, (int, float)) and v > lim:
                 warn.append(i)
+        # 25차: 원자료 값끼리 맞지 않는 곳(유효 > 총저수량, 사수위 > 만수위, 만수위 > 홍수위, 마루폭 > 언체 길이,
+        # 평균 수심(총저수량÷만수면적)이 제체 높이보다 깊음) — 둘 다 '확인 필요'로
+        ci = {c: i for i, (c, _, _) in enumerate(cols)}
+        def isnum(x):
+            return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+        def bigger(a, b):
+            if a in ci and b in ci and isnum(vals[ci[a]]) and isnum(vals[ci[b]]) and vals[ci[a]] > vals[ci[b]]:
+                warn.extend([ci[a], ci[b]])
+        if key == '저수지':
+            bigger('유효저수량', '총저수량'); bigger('사수위', '만수위'); bigger('만수위', '홍수위')
+            v, area, h = vals[ci['총저수량']], vals[ci['만수면적']], vals[ci['제체높이']]
+            if isnum(v) and isnum(area) and isnum(h) and v / (10 * area) > h:   # 천㎥ ÷ ha → m
+                warn.extend([ci['총저수량'], ci['만수면적']])
+        if key == '취입보':
+            bigger('마루폭', '언체길이')
+        warn = sorted(set(warn))
+        name = name.lstrip("'")   # 엑셀 글자 표시('1-10)가 이름 앞에 남은 관정 55곳
         sub = ''
         if key == '양배수장':
             up, dn = num(r.get('최대양수량')) or 0, num(r.get('최대배수량')) or 0

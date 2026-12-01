@@ -53,6 +53,28 @@ def is_toc_fig(b):
     return heads >= 5 and (re.match(r'^\s*제\s*\d+\s*장', lines[0]) or heads >= len(lines) * 0.6)
 
 
+# 표·그림 제목 안의 수식 문법('{ K}_{D }', 'e-log~p', 'h/h _{m}')을 한 줄 글('KD', 'e-log p', 'h/hm')로 — 제목은 목록·창 제목·
+# 출처 복사에 글로 쓰이므로 그림 대신 글로 고친다(25차 검토)
+EQ_HINT = re.compile(r'[{}~`^]|_\s*\{|\b(prime|rm|xi)\b')
+GREEK = {'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ', 'theta': 'θ', 'lambda': 'λ', 'mu': 'μ', 'xi': 'ξ', 'sigma': 'σ', 'tau': 'τ', 'phi': 'φ', 'omega': 'ω'}
+
+
+def eq_plain(s):
+    s = s.replace('`', ' ').replace('~', ' ')
+    s = re.sub(r'\b(rm|it|bold)\b', ' ', s)
+    s = re.sub(r'\bprime\b', '′', s)
+    s = re.sub(r'\b(' + '|'.join(GREEK) + r')\b', lambda m: GREEK[m.group(1)], s)
+    s = re.sub(r'\}?\s*[_^]\s*\{?', '', s)   # '{ K}_{D }' → '{ KD }' (첨자는 붙여 쓴다)
+    s = s.replace('{', ' ').replace('}', ' ')
+    s = re.sub(r"\s+(['′])", r'\1', s)
+    s = re.sub(r'\(\s+', '(', re.sub(r'\s+\)', ')', s))
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def plain_caption(t):
+    return eq_plain(t) if t and EQ_HINT.search(t) else t
+
+
 def fix_blocks(blocks):
     """화면용 정리 (블록 개수·순서는 그대로 — 표 링크 #/t/절/번호가 바뀌지 않게).
     1) 글자가 한 칸도 없는 표 = 그림을 넣어 둔 틀 → 그림(fig)으로. 뒤의 '[그림 …]' 제목과 한 상자로 묶인다.
@@ -82,6 +104,17 @@ def fix_blocks(blocks):
             b['caption'] = n['text'].strip()
             n['caption_of_prev'] = True          # 화면에서는 표 제목으로만 보이고 문단으로는 다시 그리지 않는다
             stats['caption_after'] += 1
+    for b in blocks:
+        if b['t'] == 'table' and b.get('caption'):
+            c = plain_caption(b['caption'])
+            if c != b['caption']:
+                b['caption'] = c
+                stats['caption_eq_plain'] = stats.get('caption_eq_plain', 0) + 1
+        elif (b['t'] == 'p' and len(b.get('text', '')) < 80 and TABLE_CAP.match(b.get('text', '')) and EQ_HINT.search(b['text'])
+              and '=' not in b['text'] and not re.match(r'^\s*\[[^\]]+\]\s*에서', b['text'])):   # '[그림 4.7.17]에서 h1=3.70m …'는 제목이 아닌 계산 조건 문장
+            b['text'] = plain_caption(b['text'])   # 그림 제목 문단('[그림 …] … function of xi'): 그림 상자 제목으로 글 그대로 쓰인다
+            b.pop('runs', None)
+            stats['caption_eq_plain'] = stats.get('caption_eq_plain', 0) + 1
     return blocks
 
 
@@ -148,9 +181,23 @@ for v in index:
                 s['pdf'] = last
                 s['pdf_approx'] = True
                 stats['pdf_approx'] = stats.get('pdf_approx', 0) + 1
+    # 인쇄 쪽: 원문 목차의 쪽 번호는 갱신되지 않은 곳이 있다(제4편 4.7.5 뒤 +3 등, 25차 검토) → 쪽 그림 아래 번호('- 328 -')를 쓴다.
+    # 쪽 아래 번호를 대부분 읽은 편만(제5·6편은 모아찍기라 못 읽어 목차 쪽 그대로). 장 간지처럼 번호 없는 쪽은 목차 쪽 그대로.
+    printed = (pm or {}).get('printed') or []
+    use_printed = has_pdf and printed and sum(1 for x in printed if x) > len(printed) * 0.5
+    if use_printed:
+        for s in vol['sections']:
+            p = s.get('pdf')
+            if p and not s.get('pdf_approx') and 0 < p <= len(printed) and printed[p - 1]:
+                if s.get('page') != printed[p - 1]:
+                    stats['page_from_pdf'] = stats.get('page_from_pdf', 0) + 1
+                s['page'] = printed[p - 1]
+                s.pop('page_between', None)
     extra = {}
     if has_pdf:
         extra['pdf_pages'] = pm['pages']
+        if use_printed:
+            extra['printed'] = printed   # PDF 쪽 → 인쇄 쪽 (0 = 번호 없는 쪽). 화면의 '인쇄 n쪽'·그림 쪽 표시에 쓴다
         im = pdf_img.get(str(vol['id']))
         if im and os.path.exists(os.path.join(web_dir, 'pdf-img', str(vol['id']), f"{im['pages']:03d}.webp")):
             extra['pdf_img'] = {'w': im['w'], 'h': im['h']}

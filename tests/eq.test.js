@@ -41,3 +41,9 @@ for (const v of window.KRC_DATA.vols) for (const s of v.sections) for (const b o
 }
 assert.strictEqual(bad, 0, '근호·붙여 쓴 명령어');
 console.log('root·붙여 쓴 명령어 OK');
+// 25차: 중괄호 없이 쓴 분수 지수('H^3/2')는 한 덩어리 지수로 — 'H³ ÷ 2'가 되지 않게. 빈칸·글자가 붙은 꼴은 그대로
+assert.strictEqual(T('Q~=~ C․L․H^3/2'), 'Q = C․L․H^(3/2)');
+assert.strictEqual(T('I=V^2 n^2 /R^4/3'), 'I=V²n²/R^(4/3)');
+assert.strictEqual(T('V^2/2g'), 'V²/2g');
+assert.strictEqual(T('m^3 /s'), 'm³/s');
+console.log('분수 지수 OK');

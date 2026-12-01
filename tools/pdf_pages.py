@@ -33,6 +33,8 @@ norm = lambda s: re.sub(r'\s+', '', s or '')
 def one_up(src):
     """모아찍기(가로 장에 두 쪽) → 한 쪽씩. 돌려주는 것: (새 문서, 쪽마다 글)"""
     out, texts = fitz.open(), []
+    raws.clear()
+    prints.clear()
     for page in src:
         r = page.rect
         halves = [r] if r.width <= r.height else [fitz.Rect(r.x0, r.y0, r.x0 + r.width / 2, r.y1), fitz.Rect(r.x0 + r.width / 2, r.y0, r.x1, r.y1)]
@@ -44,7 +46,41 @@ def one_up(src):
             p = out.new_page(width=clip.width, height=clip.height)
             p.show_pdf_page(p.rect, src, page.number, clip=clip)
             texts.append(norm(t))
+            raws.append(t)
+            prints.append(printed_no(page, clip))
     return out, texts
+
+
+raws = []   # 쪽마다 줄바꿈이 살아 있는 글(머리말 줄을 찾을 때)
+prints = []   # 쪽마다 인쇄 쪽 번호
+
+
+def line_text(t):
+    """쪽 글 → '\n줄\n줄…'(빈칸 없앰). 번호만 있는 줄('4.2.1')은 다음 줄과 붙인다(머리말이 번호·제목 두 줄로 나뉜 경우)."""
+    ls = [norm(x) for x in t.split('\n')]
+    ls = [x for x in ls if x]
+    out = []
+    for x in ls:
+        if out and re.fullmatch(r'(제\d+장|\d+(\.\d+)*\.?)', out[-1]):
+            out[-1] += x
+        else:
+            out.append(x)
+    return '\n' + '\n'.join(out)
+
+
+def printed_no(page, clip=None):
+    """쪽 아래 끝의 인쇄 쪽 번호 '- 328 -' → 328. 없으면 0 (표지·간지·목차). 글 순서로는 중간에 섞여 나오므로 자리로 찾는다."""
+    r = clip or page.rect
+    ws = sorted((w for w in page.get_text('words', clip=r) if w[1] > r.y0 + r.height * 0.88), key=lambda w: (round(w[1]), w[0]))
+    toks = [w[4] for w in ws]
+    for i in range(len(toks) - 2):
+        if toks[i] in '-－–' and toks[i + 1].isdigit() and toks[i + 2] in '-－–':
+            return int(toks[i + 1])
+    for x in toks:
+        m = re.fullmatch(r'[-－–](\d{1,4})[-－–]', x)
+        if m:
+            return int(m.group(1))
+    return 0
 
 
 out_root = os.path.join(web_dir, 'pdf')
@@ -61,9 +97,16 @@ for vol, path in sorted(sources):
     two_up = sum(1 for p in src if p.rect.width > p.rect.height) > len(src) / 2
     if two_up:
         doc, texts = one_up(src)
+        rawt, printed = list(raws), list(prints)
     else:
-        doc, texts = src, [norm(p.get_text()) for p in src]
+        rawt = [p.get_text() for p in src]
+        printed = [printed_no(p) for p in src]
+        doc, texts = src, [norm(t) for t in rawt]
     n = len(doc)
+    lines = [line_text(t) for t in rawt]
+    # printed: PDF 쪽 → 인쇄 쪽 (목차 쪽 번호는 갱신되지 않은 곳이 있어 쪽 그림 아래 번호를 쓴다)
+    # 머리말은 줄 맨 앞에 나온다 — 「7.4.3 파고」를 참조처럼 문장 속에 나온 절 번호·제목을 머리말로 잡지 않게
+    at_head = lambda i, k: ('\n' + k[:24]) in lines[i]
     key = lambda s: norm(s['num'] + s['title'])
 
     # 표지·목차(장 이름이 여럿 나오는 쪽)는 어느 절의 자리도 아니고, 장 간지(그 장의 머리말이 여럿 나오는 쪽)는
@@ -94,9 +137,14 @@ for vol, path in sorted(sources):
         level1 = s.get('level') == 1
         ok = lambda i: (i + 1) not in front and (level1 or (i + 1) not in divider)
         hits = [i + 1 for i, t in enumerate(texts) if k and k in t and ok(i) and i + 1 >= last]
+        head_hits = [h for h in hits if at_head(h - 1, k)]
+        if head_hits:
+            hits = head_hits
         page = None
         if hits and p and cur is not None:
             near = [h for h in hits if cur - 1 <= h - p <= cur + 6]   # 앞으로만 조금씩 밀린다
+            if not near and head_hits:   # 줄 맨 앞 머리말은 확실하다 — 목차 쪽 번호가 몇 쪽 틀려도(제1편 4.6.5 목차 235 → 실제 232) 받는다
+                near = sorted((h for h in head_hits if abs(h - p - cur) <= 6), key=lambda h: abs(h - p - cur))
             page = near[0] if near else None
         elif hits and not p:
             page = hits[0]                       # 목차에 쪽이 없는 절: 앞 절 뒤에서 처음 나오는 곳
@@ -170,7 +218,7 @@ for vol, path in sorted(sources):
     out = os.path.join(out_root, f'{vol}.pdf')
     if MAP_ONLY:
         print(f'제{vol}편: PDF {n}쪽, 머리말 확인 {verified} · 계산 {guessed} · 쪽 없는 절에서 찾음 {free}, 쪽 차이 {dict(deltas.most_common(4))}')
-        result[str(vol)] = {'pages': n, 'offset': offset, 'sections': pages, 'tables': tables}
+        result[str(vol)] = {'pages': n, 'offset': offset, 'sections': pages, 'tables': tables, 'printed': printed}
         continue
     if two_up:   # show_pdf_page로 만든 쪽은 원본을 참조하므로, 줄이기 전에 한 번 저장했다가 다시 연다
         tmp = os.path.join(out_root, f'_{vol}.pdf')
@@ -186,7 +234,7 @@ for vol, path in sorted(sources):
     with_page = sum(1 for s in v['sections'] if s.get('page'))
     print(f'제{vol}편: PDF {n}쪽{" (모아찍기 → 한 쪽씩)" if two_up else ""}, 주된 쪽 차이 {offset:+d}, '
           f'쪽 있는 절 {with_page}개 중 머리말 확인 {verified} · 계산 {guessed}, 쪽 없는 절에서 찾음 {free}, 쪽 차이 종류 {dict(deltas.most_common(4))}, 웹용 {os.path.getsize(out) / 1e6:.1f}MB')
-    result[str(vol)] = {'pages': n, 'offset': offset, 'sections': pages, 'tables': tables}
+    result[str(vol)] = {'pages': n, 'offset': offset, 'sections': pages, 'tables': tables, 'printed': printed}
 
 json.dump(result, open(os.path.join(data_dir, 'pdf_pages.json'), 'w', encoding='utf-8'), ensure_ascii=False)
 print('data/pdf_pages.json')
