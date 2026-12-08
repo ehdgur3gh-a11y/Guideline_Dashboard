@@ -1512,7 +1512,7 @@
     };
     return topbar('', 'all', 'fac') + `<main id="main" class="page"><div class="main fac-page">
       <div class="pagehead"><p class="eyebrow">FACILITIES</p><h1>시설정보</h1><span class="muted">농업생산기반시설 · 공사 관리 ${F.types.reduce((n, t) => n + t.rows.length, 0).toLocaleString('ko-KR')}곳 (시설제원 기준)</span></div>
-      <details class="present"><summary>전국 ${P.total[0].toLocaleString('ko-KR')}곳(방조제 제외) · 시설별 현황 <small>(통계연보 2024)</small></summary>
+      <details class="present"><summary><span class="pt">전국 ${P.total[0].toLocaleString('ko-KR')}곳 · 시설별 현황 <small>방조제 제외 · 통계연보 2024</small></span></summary>
       <nav class="chips present" aria-label="전국 현황 (통계연보 2024)"><span class="tot">전국(방조제 제외) <strong>${P.total[0].toLocaleString('ko-KR')}</strong></span>${P.rows.map(([n, all, krc]) => `<span>${esc(n)} <strong>${all.toLocaleString('ko-KR')}</strong><small>공사 ${krc.toLocaleString('ko-KR')}</small></span>`).join('')}</nav></details>
       <form class="facform" data-form="fac" role="search" aria-label="시설 찾기">
         <input type="hidden" name="t" value="${esc(type.key)}">${sub ? `<input type="hidden" name="sub" value="${esc(sub)}">` : ''}

@@ -1157,3 +1157,25 @@ html.has-findbar body { padding-bottom: 96px; }
 }
 .article .rawtitle { margin: 4px 0 0; font-size: 0.9375rem; }
 .content .rawnote { margin-top: 0; }
+/* 27차: 시설 현황 펼침 제목 — 글과 '(통계연보)'가 따로 칸이 되어 폰에서 두 단으로 갈리던 것 → 한 문장으로 흐르게 */
+details.present > summary .pt { flex: 1 1 auto; min-width: 0; }
+details.present > summary .pt small { margin-left: 4px; white-space: nowrap; }
+/* 27차: 폰에서 '제목 일치·절 번호' 표시가 오른쪽 자리(4.6rem)를 차지해 제목이 좁게 꺾이던 것 → 표시를 제목 위 한 줄로, 제목은 전체 폭 */
+@media (max-width: 700px) {
+  .titlehit .k { position: static; align-self: flex-start; }
+  .titlehit .t { padding-right: 0; }
+  /* 시설 카드 대표 수치: 혼자 오른쪽 끝에 떠 보이던 것 → 이름 아래 왼쪽부터 */
+  .faclist .fh .st { flex-basis: 100%; margin-left: 0; }
+}
+/* 27차: 좁은 폰(≤360px)이나 큰 글자에서 홈 아이콘 이름이 '수문 / (水文)'·'품셈· / 적산'으로 꺾이던 것 → 3칸으로 */
+@media (max-width: 360px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { html[data-scale="1"] .tiles, html[data-scale="2"] .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* 업무 흐름 '할 일': 번호 배지와 쪽 번호 사이에 낀 제목이 네 줄로 좁게 접히던 것 → 쪽 번호를 제목 아래로 */
+@media (max-width: 360px) {
+  .todo a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 0; }
+  .todo .muted { grid-column: 2; font-size: 0.875rem; }
+}
+@media (max-width: 700px) {
+  html[data-scale="1"] .todo a, html[data-scale="2"] .todo a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 0; }
+  html[data-scale="1"] .todo .muted, html[data-scale="2"] .todo .muted { grid-column: 2; font-size: 0.875rem; }
+}
