@@ -125,3 +125,19 @@ if (fs.existsSync(path.join(__dirname, '..', 'web', 'pdf', '4.pdf'))) {
   assert(!F.types.some((t) => t.rows.some((r) => r[3] === '광주광역시' || r[3] === '전라남도')), '옛 시도 이름이 남음');
   console.log('용어 사전·시설 자료 OK');
 }
+
+// 본문 속 원문 그림(tools/build_figs.py): 적힌 그림마다 자리(그림·표·제목 문단)와 파일이 있고, 남는 파일이 없다
+require('../web/data/figs.js');
+const FIGDIR = require('path').join(__dirname, '../web/fig');
+const figFiles = new Set();
+for (const [k, [w, h, p]] of Object.entries(window.KRC_FIGS)) {
+  const [id, bi] = k.split('/');
+  const b = sec(id) && sec(id).blocks[+bi];
+  assert(b && (b.t !== 'p' || /^\s*\[그림/.test(b.text)), `그림 자리 ${k}`);
+  assert(w > 0 && h > 0 && p > 0, `그림 크기·쪽 ${k}`);
+  const f = `${id.split('-')[0]}/${id}_${bi}.webp`;
+  assert(fs.existsSync(`${FIGDIR}/${f}`), `그림 파일 ${f}`);
+  figFiles.add(f);
+}
+for (const v of fs.readdirSync(FIGDIR)) for (const f of fs.readdirSync(`${FIGDIR}/${v}`)) assert(figFiles.has(`${v}/${f}`), `쓰지 않는 그림 파일 ${v}/${f}`);
+console.log('본문 그림 OK');

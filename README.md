@@ -68,6 +68,7 @@ python -m http.server 5173 --directory web     # 로컬 확인용
   3. `tools/pdf_images.py` — `web/pdf/<편>.pdf` 쪽마다 그림(WebP). 이미 있는 쪽은 건너뜀.
   4. `tools/build_all.sh`가 2·3을 자동으로 부른다.
 - `data.js`를 만들 때(`tools/build_web_data.py`) 화면용으로 정리하는 것: 글자가 한 칸도 없는 표(그림을 넣은 틀)는 그림으로, 제목 없는 표 바로 뒤의 '[표 …]'·'[그림 …]' 문단은 그 표의 제목으로, 원문 목차에 없는 절은 앞뒤 절 쪽 사이로 표시. 블록 순서·개수는 바꾸지 않는다(표 링크 유지).
+- 본문 속 원문 그림: `tools/build_figs.py`가 원문 PDF에서 잘라 `web/fig/`와 `web/data/figs.js`를 만든다(고칠 자리는 `tools/fig_fix.json`). `data.js`를 다시 만들면 이것도 다시 돌린다.
 - 검색: 문장·낱말에서 키워드를 뽑아(조사·어미·기능어 제거) BM25로 순위를 매기고, 절·장 제목과 시설 사전(`FACILITY`)으로 보정한다.
 - 동의어는 `js/search.js` 맨 위 `SYNONYMS`(낱말 하나 ↔ 같은 뜻 낱말, 41묶음), 여러 낱말 표현은 `PHRASES`('펌프 용량' → 양수량), 시설→장 연결은 `FACILITY`에 추가한다. 뜻이 둘인 낱말(수문=水門·水文, 제정, 정지)은 넣지 않는다 — 띄어쓰기를 지우고 글자 그대로 찾기 때문에 '정지'를 넣으면 '예정지'에 걸린다. 고친 뒤 `node tests/eval_search.js`, `node tests/eval_paraphrase.js`로 점수를 확인한다.
 - 글자 크기(보통·크게·아주 크게)는 브라우저에 저장된다.

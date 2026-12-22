@@ -102,7 +102,7 @@
   const pane = { s: null, lo: 0, hi: 0, cur: 0 };
   // '크게 보기': 쪽 하나를 화면 가득. 폭 880px(맞춤) → 원본 1,100px → 1,650px
   const DETAIL_W = [880, 1100, 1650];
-  const detail = { p: 0, z: 0, back: null };
+  const detail = { fig: '', p: 0, z: 0, back: null };
   // 넓은 화면에서는 열어 둔 상태를 기억해 다른 절로 가도 계속 보여 준다(폰은 화면을 가리므로 누를 때만)
   const paneWanted = () => wide(1100) && store.get('krc.pdfpane', '0') === '1';
   /** 절이 걸친 PDF 쪽: 이 절 시작 쪽 ~ 다음 절 시작 쪽(최대 8쪽) */
@@ -351,7 +351,7 @@
   function openDetail(p, from, z = 0, at = null) {
     if (!pane.s) return;
     closeDetail(true);
-    Object.assign(detail, { p, z, back: from || document.activeElement });
+    Object.assign(detail, { fig: '', p, z, back: from || document.activeElement });
     const el = document.createElement('div');
     el.className = 'pdfzoom';
     el.setAttribute('role', 'dialog');
@@ -381,6 +381,45 @@
     }
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
+  /* 본문 그림 크게 보기: 화면 맞춤 → 1.8배 → 3배(PC는 1.5·2.2배). 폰은 본문에서 이미 화면 폭이라 누른 자리를 가운데 두고 한 단계 크게 연다 */
+  const FIG_Z = () => (wide(700) ? [1, 1.5, 2.2] : [1, 1.8, 3]);
+  function figSize(at) {
+    const el = detailEl(), body = el.querySelector('.pz-body'), img = el.querySelector('img');
+    const r0 = img.getBoundingClientRect(), b0 = body.getBoundingClientRect();
+    const mid = at || [(b0.left + body.clientWidth / 2 - r0.left) / r0.width, (b0.top + body.clientHeight / 2 - r0.top) / r0.height];
+    const cs = getComputedStyle(body), room = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    img.style.width = `${Math.round(Math.min(room, 1100) * FIG_Z()[detail.z])}px`;
+    const r = img.getBoundingClientRect(), b = body.getBoundingClientRect();
+    body.scrollLeft += r.left + mid[0] * r.width - b.left - body.clientWidth / 2;
+    body.scrollTop += r.top + mid[1] * r.height - b.top - body.clientHeight / 2;
+    el.querySelector('[data-act="pz-out"]').disabled = detail.z === 0;
+    el.querySelector('[data-act="pz-in"]').disabled = detail.z === 2;
+  }
+  function openFigure(key, cap, from, at) {
+    const f = FIGS[key];
+    if (!f) return;
+    closeDetail(true);
+    Object.assign(detail, { fig: key, z: wide(700) ? 0 : 1, back: from });
+    const el = document.createElement('div');
+    el.className = 'pdfzoom figzoom';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '그림 크게 보기');
+    el.innerHTML = `<div class="pz-head">
+        <div class="pp-title"><strong>${esc(cap)}</strong></div>
+        <span class="pp-tools">
+          <button type="button" class="icon-btn" data-act="pz-out" aria-label="축소">−</button>
+          <button type="button" class="icon-btn" data-act="pz-in" aria-label="확대">+</button>
+          <button type="button" class="icon-btn" data-act="pz-close" aria-label="크게 보기 닫기">✕</button>
+        </span>
+      </div>
+      <div class="pz-body" tabindex="0"><img src="${figSrc(key)}" width="${f[0]}" height="${f[1]}" alt="${esc(cap)}"></div>`;
+    app.appendChild(el);
+    document.documentElement.classList.add('pdf-detail');
+    pushLayer('detail');
+    figSize(at || [0.5, 0]);
+    el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
+  }
   function closeDetail(quiet) {
     const el = detailEl();
     if (!el) return;
@@ -389,6 +428,7 @@
     if (!quiet && detail.back && document.contains(detail.back)) detail.back.focus();
   }
   function detailGo(d) {
+    if (detail.fig) return;
     const v = volOf(pane.s);
     detail.p = Math.max(1, Math.min(v.pdf_pages, detail.p + d));
     detailShow();
@@ -1021,22 +1061,58 @@
       break;
     }
     let caption = '', capAt = -1;
-    if (blocks[j] && blocks[j].t === 'p' && FIG_CAP.test(blocks[j].text.trim()) && blocks[j].text.length < 80) { caption = blocks[j].text.trim(); j++; }
+    if (blocks[j] && blocks[j].t === 'p' && isFigCap(blocks[j].text)) { caption = blocks[j].text.trim(); j++; }
     else {
       // 그림과 제목 사이에 '주)' 줄이 낀 곳(원문 그대로): 2줄까지 건너 제목을 찾는다. 주 줄은 그림 아래에 그대로 그린다
       let k = j;
       while (k < j + 2 && blocks[k] && blocks[k].t === 'p' && /^\s*(주\s*\)|※)/.test(blocks[k].text) && blocks[k].text.length < 160) k++;
-      if (k > j && blocks[k] && blocks[k].t === 'p' && FIG_CAP.test(blocks[k].text.trim()) && blocks[k].text.length < 80) { caption = blocks[k].text.trim(); capAt = k; }
+      if (k > j && blocks[k] && blocks[k].t === 'p' && isFigCap(blocks[k].text)) { caption = blocks[k].text.trim(); capAt = k; }
     }
     return { end: j, texts, caption, capAt };
   }
+  // 그림 제목 줄인가 — '[그림 4.2.7]와 같이 작성한다' 같은 문장은 제목이 아니다
+  function isFigCap(t) { return FIG_CAP.test(t.trim()) && t.length < 80 && !REF_SENT.test(t); }
+  /* 본문에 넣는 원문 그림(tools/build_figs.py → data/figs.js): "절/블록" → [가로, 세로, PDF 쪽, 1이면 한글 원본에서 되살린 그림] */
+  const FIGS = window.KRC_FIGS || {};
+  /** 제목 문단에 그림을 넣는 절: 그 앞뒤에 따로 남은 '그림' 자리(같은 그림)를 걷는다. 그 안의 글자는 카드로 옮긴다 */
+  function figOrphans(s) {
+    const gone = new Set(), texts = {}, B = s.blocks;
+    const take = (from, bi) => {
+      const f = figureRun(B, from);
+      if (f.caption || f.texts.some((t) => isFigCap(t))) return;   // 제목이 따로 있는 다른 그림
+      for (let k = from; k < f.end; k++) gone.add(k);
+      (texts[bi] = texts[bi] || []).push(...f.texts);
+    };
+    B.forEach((b, bi) => {
+      if (b.t !== 'p' || !FIGS[`${s.id}/${bi}`]) return;
+      if (B[bi + 1] && B[bi + 1].t === 'fig') take(bi + 1, bi);
+      let first = -1;
+      for (let k = bi - 1; k >= 0 && k >= bi - 6; k--) {
+        if ((B[k].t === 'table' && B[k].caption) || (B[k].t === 'p' && isFigCap(B[k].text))) break;
+        if (B[k].t === 'fig') first = k; else if (first >= 0) break;
+      }
+      if (first >= 0 && !gone.has(first)) take(first, bi);
+    });
+    return { gone, texts };
+  }
+  /** 그림 카드: 원문 그림 + 제목 + '크게 보기'·'원문 p.N'. extra는 그림 아래 접어 두는 글자·표 */
+  function figCard(s, bi, caption, extra, hl) {
+    const key = `${s.id}/${bi}`, [w, h, pg, saved] = FIGS[key];
+    // PC 최대 폭 720px, 두 쪽짜리 흐름도는 높이 1,200px까지(인쇄 크기쯤). 작은 그림은 원래 크기보다 늘리지 않는다
+    const max = Math.round(Math.min(720, w, (1200 * w) / h));
+    const cap = caption.replace(/\s+/g, ' ').trim();
+    return `<figure class="figcard" data-bi="${bi}"><button type="button" class="figimg" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}" aria-label="${esc(cap)} 크게 보기"><img src="${figSrc(key)}" width="${w}" height="${h}" style="max-width:min(100%,${max}px)" loading="lazy" decoding="async" alt="${esc(cap)}"></button>
+      <figcaption><strong>${hl(cap)}</strong><span class="figbtns"><button type="button" class="btn figbig" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}">크게 보기</button>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${pg}" title="원문 쪽 창에서 이 그림이 있는 쪽을 엽니다">원문 p.${printedOf(s, pg)}</button>` : ''}</span></figcaption>${saved ? '<p class="fignote">원문 PDF에는 비어 있어 한글 원본에서 되살린 그림입니다.</p>' : ''}${extra || ''}</figure>`;
+  }
+  const figSrc = (key) => `fig/${key.split('-')[0]}/${key.replace('/', '_')}.webp`;
+  const figTexts = (texts, open, hl) => (texts.length ? `<details class="figtext"${open ? ' open' : ''}><summary>그림 속 글자 ${texts.length}개 보기</summary><ul>${texts.map((t) => `<li>${hl(t)}</li>`).join('')}</ul></details>` : '');
   /** 그림 자리 상자: 제목 + '원문 n쪽에서 그림 보기' + 그림 속 글자 */
   function figBox(s, bi, caption, texts, exact, open, hl) {
     const figPage = canPane(s) ? (exact || s.pdf) : 0;
     const fh = figPage
       ? `<button type="button" class="fh fh-btn" data-act="pdf-at" data-page="${figPage}">${I.img}<span><strong>${caption ? hl(caption) : '그림'}</strong> <span class="go">${exact ? `원문 ${printedOf(s, figPage)}쪽에서 그림 보기 →` : '원문 쪽에서 그림 보기 →'}</span></span></button>`
       : `<div class="fh">${I.img}<span><strong>${caption ? hl(caption) : '그림'}</strong> <span class="muted">— 그림은 원문에서 확인하세요${s.page ? ` (이 절 p.${s.page}~)` : ''}</span></span></div>`;
-    return `<div class="figph" data-bi="${bi}">${fh}${texts.length ? `<details${open ? ' open' : ''}><summary>그림 속 글자 ${texts.length}개 보기</summary><ul>${texts.map((t) => `<li>${hl(t)}</li>`).join('')}</ul></details>` : ''}</div>`;
+    return `<div class="figph" data-bi="${bi}">${fh}${figTexts(texts, open, hl)}</div>`;
   }
   /** 표 틀로 그린 그림(흐름도 등): '[그림 …]' 제목이면서 칸 절반 넘게 비었거나, 제목 없이 40칸 넘게 80% 넘게 빈 표 */
   function tableIsFigure(b) {
@@ -1061,12 +1137,17 @@
     const hl = (t) => (alts && alts.length ? S.highlight(t, alts) : esc(t));
     let skipTo = 0;
     const capUsed = new Set();   // 그림 상자 제목으로 이미 쓴 '[그림 …]' 문단(주 줄 뒤에 있던 것)
+    const nAlts = (alts || []).map(S.norm);
+    const hit = (texts) => texts.some((t) => nAlts.some((a) => a && S.norm(t).includes(a)));   // 찾은 말이 접어 둔 글자 안에 있으면 펴 둔다
+    const orphan = figOrphans(s);
     s.blocks.forEach((b, bi) => {
-      if (bi < skipTo || capUsed.has(bi)) return;
+      if (bi < skipTo || capUsed.has(bi) || orphan.gone.has(bi)) return;
+      const inline = FIGS[`${s.id}/${bi}`];
       const next = s.blocks[bi + 1];
       if (b.t === 'p') {
         if (b.caption_of_prev) return;   // 앞 표의 제목으로 옮겨 그렸다
         if (next && next.t === 'table' && next.caption && next.caption.trim() === b.text.trim()) return; // 표 제목은 표와 함께
+        if (inline) { const texts = orphan.texts[bi] || []; out.push(figCard(s, bi, b.text, figTexts(texts, hit(texts), hl), hl)); return; }
         const t = b.text;
         let cls = '';
         if (/^(\d+\)|\(\d+\)|[가-하]\)|\([가-하]\)|[①-⑳]|[○ㅇ•·-]\s)/.test(t)) cls = 'item';
@@ -1081,26 +1162,26 @@
         }
         if (tableIsFigure(b)) {
           const texts = b.cells.map((c) => S.plainText(c).replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
-          const nAlts = (alts || []).map(S.norm);
-          const open = texts.some((t) => nAlts.some((a) => a && S.norm(t).includes(a)));
-          out.push(figBox(s, bi, b.caption || '', texts, (s.pdf_blocks && s.pdf_blocks[bi]) || 0, open, hl));
+          if (inline) out.push(figCard(s, bi, b.caption, figTexts(texts, hit(texts), hl), hl));
+          else out.push(figBox(s, bi, b.caption || '', texts, (s.pdf_blocks && s.pdf_blocks[bi]) || 0, hit(texts), hl));
           return;
         }
         const cards = tableCards(b, alts);   // 폰: 넓은 표는 카드로(전환 단추)
-        out.push(`<figure data-bi="${bi}"${cards ? ` class="cardable${tview() === 'grid' ? ' as-grid' : ''}"` : ''}><figcaption><span>${b.caption ? (alts && alts.length ? S.highlight(b.caption, alts) : esc(b.caption)) : '표'}</span>
+        const grid = `<figure${inline ? '' : ` data-bi="${bi}"`}${cards ? ` class="cardable${tview() === 'grid' ? ' as-grid' : ''}"` : ''}><figcaption><span>${inline ? '글자로 옮긴 표' : b.caption ? hl(b.caption) : '표'}</span>
           <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">${I.copy}표 복사</button>${cards ? tviewBtn() : ''}<a class="btn" href="#/t/${s.id}/${bi}">크게 보기</a>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${(s.pdf_blocks && s.pdf_blocks[bi]) || s.pdf}" title="원문 쪽 창에서 이 표가 있는 쪽을 엽니다">${I.doc}원문</button>` : ''}</span></figcaption>
-          <div class="tblwrap">${renderTable(b, alts)}</div>${cards}</figure>`);
+          <div class="tblwrap">${renderTable(b, alts)}</div>${cards}</figure>`;
+        // 표로 짠 그림(흐름도·도면): 그림을 보이고, 찾기·복사에 쓰는 표는 그 아래 접어 둔다
+        out.push(inline ? figCard(s, bi, b.caption, `<details class="figtext"${hit(b.cells.map((c) => S.plainText(c))) ? ' open' : ''}><summary>글자로 보기(표)</summary>${grid}</details>`, hl) : grid);
       } else if (b.t === 'fig') {
         const f = figureRun(s.blocks, bi);
         skipTo = f.end;
         if (f.capAt >= 0) capUsed.add(f.capAt);
-        const nAlts = (alts || []).map(S.norm);
-        const hitInside = f.texts.some((t) => nAlts.some((a) => a && S.norm(t).includes(a)));
+        if (inline && f.caption) { out.push(figCard(s, bi, f.caption, figTexts(f.texts, hit(f.texts), hl), hl)); return; }
         // 원문 쪽 창이 있으면 그림 자리를 누르면 그 그림이 있는 쪽으로(그림 제목 쪽을 못 찾으면 절 첫 쪽)
         // 그림 쪽: 그림 제목 문단의 쪽, 없으면 바로 뒤·앞 문단의 쪽(그림은 그 사이에 있다)
         const pb = s.pdf_blocks || {};
         const exact = (f.capAt >= 0 && pb[f.capAt]) || (f.caption && pb[f.end - 1]) || pb[f.end] || pb[bi - 1] || 0;
-        out.push(figBox(s, bi, f.caption, f.texts, exact, hitInside, hl));
+        out.push(figBox(s, bi, f.caption, f.texts, exact, hit(f.texts), hl));
       }
     });
     return out.join('');
@@ -1413,6 +1494,7 @@
         ${pdfToggle(s, (s.pdf_blocks && s.pdf_blocks[+bi]) || s.pdf)}
         <label class="btn tv-find">${I.search}<span class="sr">표 안에서 찾기</span><input data-act="tfilter" type="search" spellcheck="false" autocomplete="off" placeholder="표 안에서 찾기"></label>
       </div>
+      ${FIGS[`${s.id}/${+bi}`] ? figCard(s, +bi, b.caption, '', esc) : ''}
       <p class="tv-count" role="status" aria-live="polite"></p>
       ${tvCards ? `<div class="tv-card cardable${tview() === 'grid' ? ' as-grid' : ''}">` : ''}<div class="tv-wrap">${renderTable(b, [], ' id="tv"')}</div>${tvCards}${tvCards ? '</div>' : ''}
       <p class="muted" style="margin:0;font-size:.9375rem">원문 표의 병합 셀을 그대로 옮겼습니다. 엑셀 복사·CSV에서 수식은 한 줄 글(예: D15F/D85B &lt; 5)로 바뀝니다.</p>
@@ -2172,6 +2254,7 @@
   // 펴고 접은 상태를 주소에 적어 둔다(업무 흐름 st=, 시설정보 id=) — 뒤로 돌아오면 그대로 펼쳐져 위치가 맞다
   app.addEventListener('toggle', (e) => {
     const d = e.target;
+    if (d.matches && d.matches('.figtext')) { markWide(); return; }   // 접혀 있던 표는 펼 때 폭을 잰다
     const { parts, params } = parseHash();
     let changed = false;
     if (parts[0] === 'toc' && d.matches && d.matches('.tocvol')) {   // 펼친 편을 주소에 — 장을 보고 뒤로 오면 그대로 펼쳐져 있게
@@ -2389,9 +2472,16 @@
       location.hash = '#/';
       return;
     }
+    if (act === 'fig-zoom') {
+      const r = el.getBoundingClientRect(), onImg = el.classList.contains('figimg') && (e.clientX || e.clientY);
+      const im = onImg ? el.querySelector('img').getBoundingClientRect() : r;
+      openFigure(el.dataset.key, el.dataset.cap, el, onImg && !wide(700) ? [(e.clientX - im.left) / im.width, (e.clientY - im.top) / im.height] : null);
+      return;
+    }
     if (act.startsWith('pz-')) {
       if (act === 'pz-close') { closeDetail(); dropLayer('detail'); }
       else if (act === 'pz-prev' || act === 'pz-next') detailGo(act === 'pz-next' ? 1 : -1);
+      else if (detail.fig) { detail.z = Math.max(0, Math.min(2, detail.z + (act === 'pz-in' ? 1 : -1))); figSize(); }
       else if (act === 'pz-in' || act === 'pz-out') { detail.z = Math.max(0, Math.min(DETAIL_W.length - 1, detail.z + (act === 'pz-in' ? 1 : -1))); detailShow(); }
       return;
     }
@@ -2490,7 +2580,7 @@
     if (e.key === 'Escape' && e.target.closest && e.target.closest('.findbar')) { e.preventDefault(); closeFindbar(); return; }
     if (detailEl()) {
       if (e.key === 'Escape') { e.preventDefault(); closeDetail(); dropLayer('detail'); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); detailGo(e.key === 'ArrowRight' ? 1 : -1); }
+      else if (!detail.fig && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); detailGo(e.key === 'ArrowRight' ? 1 : -1); }
       return;
     }
     // 검색칸·편 고르기 등에서 누른 Esc는 원문 창을 닫지 않는다

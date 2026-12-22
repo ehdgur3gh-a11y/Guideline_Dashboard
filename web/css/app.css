@@ -1222,3 +1222,32 @@ details.present > summary .pt small { margin-left: 0; }
   .topbar { position: static; } .filters { display: none; } .vchips { display: flex; } .tv-tools { gap: 6px; }
 }
 .cimg { color: var(--muted); font-size: 0.9375rem; }
+
+/* ---------- 본문 속 원문 그림 카드 ---------- */
+.figcard { margin: 18px 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.figcard .figimg { display: block; width: 100%; padding: 10px; border: 0; background: #fff; cursor: zoom-in; }
+.figcard .figimg:focus-visible { outline-offset: -3px; }
+.figcard img { display: block; height: auto; margin: 0 auto; color: var(--muted); font-size: 0.9375rem; }
+.figcard > figcaption { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 8px 8px 8px 14px; border-top: 1px solid var(--line); background: var(--bg); line-height: 1.5; }
+.figcard > figcaption strong { flex: 1 1 0; min-width: 0; font-size: 0.9375rem; color: var(--ink); }
+.figbtns { display: flex; flex: none; gap: 6px; }
+.figbtns .btn { min-height: 40px; padding: 0 12px; font-weight: 400; }
+.fignote { margin: 0 !important; padding: 0 14px 10px; font-size: 0.9375rem; color: var(--muted); background: var(--bg); }
+.figtext { padding: 0 14px; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.figtext summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary-dk); }
+.figtext ul { margin: 0 0 12px; padding-left: 20px; }
+.figtext figure { margin: 0 0 14px; }
+.figph .figtext { padding: 0; border-top: 0; margin: 0; }
+.figzoom .pz-head { flex-wrap: nowrap; }
+.figzoom .pp-title { flex: 1 1 0; min-width: 0; }
+.figzoom { background: #1b2c31; }
+.figzoom .pz-body { display: flex; }
+.figzoom .pz-body img { flex: none; height: auto; margin: auto; }   /* 작은 그림은 화면 가운데, 큰 그림은 처음부터 끝까지 밀어 볼 수 있게 */
+@media (max-width: 700px) {
+  .figcard .figimg { padding: 6px; }
+  .figbig { display: none; }   /* 폰은 그림을 누르면 커진다 */
+  .figbtns .btn { min-height: 44px; }
+  .figzoom .pz-head .pp-title { order: 0; flex: 1 1 0; padding-left: 4px; }
+  .figzoom .pz-head .pp-title strong { display: block; font-size: 0.9375rem; line-height: 1.35; }
+}
+@media print { .figcard { break-inside: avoid; } .figbtns, .figtext:not([open]) { display: none !important; } .figcard img { max-height: 235mm; width: auto; } }
