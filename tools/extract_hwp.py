@@ -372,7 +372,10 @@ def parse_table(ctrl):
     # 한 칸에 여러 줄을 쌓아 행을 대신한 표(조도계수·펌프 효율 등): 칸 안의 빈 줄을 버리면 값이 위로 밀려 다른 행에 붙는다(25차 검토).
     # 그 행에 두 줄 넘게 쌓인 칸이 하나라도 있으면, 그 행의 칸들은 빈 줄을 남겨 줄 번호가 맞게 한다(화면은 위 맞춤 · 줄바꿈 그대로).
     for cell in cells:
-        cell['_l'] = paragraph_lines(cell.pop('_p'))
+        paras = cell.pop('_p')
+        cell['_l'] = paragraph_lines(paras)
+        if not any(t for t, _ in cell['_l']) and any(k.tag == TAG_CTRL_HEADER and ctrl_id(k) == 'gso ' for p in paras for k in p.kids):
+            cell['img'] = 1   # 그림만 든 칸 — 화면에서 빈칸이 아니라 '(그림)'으로
     stacked = {cell['r'] for cell in cells if sum(1 for t, _ in cell['_l'] if t) >= 2}
     for cell in cells:
         lines = cell.pop('_l')

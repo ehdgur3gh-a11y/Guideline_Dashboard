@@ -17,7 +17,10 @@
     ['물받이', '에이프런', 'apron'],
     ['여유고', '여유높이'],
     ['둑마루', '댐마루'],
-    ['만수위', '관리수위'],
+    ['만수위', '관리수위', 'fwl', 'f.w.l', 'fsl', 'f.s.l'],
+    ['홍수위', 'hwl', 'h.w.l'],
+    ['사수위', 'dwl', 'd.w.l'],
+    ['필터', '휠터'],
     ['피복석', '피복사석', '사면보호사석'],
     ['암거', '속도랑'],
     ['흄관', '원심력철근콘크리트관'],
@@ -59,6 +62,15 @@
     ['양수량', '토출량', '펌프용량'],
     ['크기', '규모'],
   ];
+  // 한쪽 방향 별칭: 현장 말·약어·소리 나는 대로 적은 외래어 → 원문 용어 (거꾸로는 넓히지 않는다 — '농도'를 찾을 때 '농로'까지 뒤지지 않게)
+  const ALIAS = Object.assign(Object.create(null), {
+    'tc': ['유달시간', '도달시간'], 'es': ['물가변동'], '에스컬레이션': ['물가변동'], 'npsh': ['캐비테이션', '흡입성능'], 'ttp': ['피복석', '피복사석'], '테트라포드': ['피복석', '피복사석'],
+    '티센': ['thiessen'], '티센법': ['thiessen'], '펜만': ['penman'], '매닝': ['manning'], '맨닝': ['manning'], '메닝': ['manning'], '테르자기': ['terzaghi'], '스톱로그': ['stoplog'],
+    '워터햄머': ['수격'], '워터해머': ['수격'], '수충격': ['수격'], '피뢰침': ['낙뢰'], '모터': ['전동기', '원동기', '소요동력'], '흡수정': ['흡입수조'], '흡입정': ['흡입수조'], '콘관': ['흄관', '콘크리트관'],
+    '농로': ['농도'], '물고기길': ['어도'], '전봇대': ['전주'], '전신주': ['전주'], '겉흙': ['표토'], '모내기': ['이앙'], '트랙터': ['농기계'], '필지': ['경구'], '밀물': ['조석'], '썰물': ['조석'], '갯벌': ['간석지'],
+    '토량변화율': ['체적의변화율', '체적환산계수'], '토량환산계수': ['체적환산계수'], '암거배수': ['속도랑배수'], '바닥높이': ['바닥표고'], '백호': ['굴삭기'], '백호우': ['굴삭기'], '포크레인': ['굴삭기'], '굴착기': ['굴삭기'],
+    '캐드': ['cad'], '스케일': ['축척'], '색깔': ['색상'], '글자': ['문자'], '글씨': ['문자'],
+  });
   // 여러 낱말로 된 표현 → 원문 용어 (질문을 띄어쓰기 없이 비교). 예: '펌프 용량' → 양수량
   const PHRASES = [
     [['펌프용량', '펌프의용량'], '양수량'],
@@ -92,11 +104,12 @@
 
   // 위·아래첨자 숫자(m³, L₁)는 보통 숫자로 비교한다 — 'm3'로 찾아도 'm³'가 걸리게 (글자 수는 그대로)
   const SCRIPT_CH = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
-  const norm = (s) => (s || '').toLowerCase().replace(/\s+/g, '').replace(/[⁰¹²³⁴-⁹⁺⁻₀-₉]/g, (c) => SCRIPT_CH[c]);
+  const norm = (s) => (s || '').replace(/률/g, '율').toLowerCase().replace(/\s+/g, '').replace(/[⁰¹²³⁴-⁹⁺⁻₀-₉]/g, (c) => SCRIPT_CH[c]);
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // 글자 하나의 정규식: 숫자는 위·아래첨자 꼴도 ('m3' → m[3³₃]) — 찾기는 norm으로 맞추므로 강조도 같은 규칙이어야 한다
   const SCRIPT_OF = {};
   for (const [k, v] of Object.entries(SCRIPT_CH)) (SCRIPT_OF[v] = SCRIPT_OF[v] || []).push(k);
+  SCRIPT_OF['율'] = ['률'];   // '할증률'로 찾아도 원문 '할증율'이 걸리고 강조되게
   const charRe = (ch) => (SCRIPT_OF[ch] ? `[${[ch, ...SCRIPT_OF[ch]].map(escapeRe).join('')}]` : escapeRe(ch));
   const termRe = (term) => Array.from(norm(term)).map(charRe).join('\\s*');
   /** 띄어쓰기가 끼어 있어도 맞도록: '여유고' → /여\s*유\s*고/ */
@@ -104,10 +117,22 @@
 
   // 한 글자 낱말 뒤에서도 떼어도 되는 분명한 조사 ('폭과' → '폭'). '이'·'가'는 '높이'처럼 낱말의 일부일 수 있어 제외
   const CLEAR_JOSA = new Set(['과', '와', '은', '는', '을', '를', '의', '에', '도']);
+  // 한 글자로도 뜻이 서는 말 — 두 글자 낱말은 이것일 때만 조사를 뗀다('폭과' → 폭, 그러나 '농도'·'속도'·'어도'·'정의'는 그대로)
+  const ONE_CHAR = new Set('폭논밭댐보둑흙암물값표');
+  const WHOLE = new Set(['보도', '보은']);   // '보' + 조사가 아니라 그대로 한 낱말(보도블록, 보은군)
+  // 소리가 비슷하거나 자판에서 이웃해 헷갈리는 글자끼리만 오타로 본다 — '대수층'을 '배수층', '슬래그'를 '슬래브'로 바꾸지 않게
+  const NEAR = {
+    cho: [[0, 1, 15], [3, 4, 16], [7, 8, 17], [9, 10], [12, 13, 14], [2, 5]],                                     // ㄱㄲㅋ ㄷㄸㅌ ㅂㅃㅍ ㅅㅆ ㅈㅉㅊ ㄴㄹ
+    jung: [[1, 5, 3, 7], [10, 11, 15], [4, 8], [6, 12], [13, 18], [0, 4], [0, 2], [4, 6], [8, 12], [13, 17], [20, 19, 16], [18, 20, 19]],   // ㅐㅔㅒㅖ ㅙㅚㅞ ㅓㅗ ㅕㅛ ㅜㅡ ㅏㅓ ㅏㅑ ㅓㅕ ㅗㅛ ㅜㅠ ㅣㅢㅟ ㅡㅣㅢ
+    jong: [[1, 2, 24, 3, 9], [7, 19, 20, 22, 23, 25], [17, 26, 18], [4, 5, 6], [8, 11, 15]],
+  };
+  const near = (k, a, b) => a === b || NEAR[k].some((g) => g.includes(a) && g.includes(b));
   function stripEnding(tok) {
+    if (WHOLE.has(tok)) return tok;
     for (const e of ENDINGS) {
       if (!tok.endsWith(e)) continue;
-      if (tok.length > e.length + 1 || (CLEAR_JOSA.has(e) && tok.length === 2)) return tok.slice(0, -e.length);
+      if (e === '로' && /(?:수|도|관|통|경|선|농|유|진|회)로$/.test(tok)) continue;   // '용수로'·'배수로'의 '로'는 조사가 아니다
+      if (tok.length > e.length + 1 || (CLEAR_JOSA.has(e) && tok.length === 2 && ONE_CHAR.has(tok[0]))) return tok.slice(0, -e.length);
     }
     return tok;
   }
@@ -122,7 +147,10 @@
     const groups = [];
     const seen = new Set();
     // 마침표는 숫자 사이(4.2.1, 2.5m)에 있으면 남기고, 문장 부호일 때만 지운다
-    const cleaned = raw.toLowerCase().replace(/(?<!\d)\.|\.(?!\d)/g, ' ').replace(/[?？!,·"'“”‘’()[\]{}<>]/g, ' ');
+    // (정규식 뒤보기 '(?<!…)'는 iOS 16.3 이하에서 문법 오류라 화면 전체가 멈춘다 — 쓰지 않는다)
+    const digit = (c) => c >= '0' && c <= '9';
+    const cleaned = raw.replace(/(^|[^a-z])((?:[a-z]\.)+[a-z])(?![a-z])\.?/gi, (m, p, w) => p + w.replace(/\./g, '')).toLowerCase()
+      .replace(/\./g, (m, i, t) => (digit(t[i - 1]) && digit(t[i + 1]) ? '.' : ' ')).replace(/[?？!,·"'“”‘’()[\]{}<>]/g, ' ');
     const toks = cleaned.split(/\s+/).filter(Boolean);
     for (const tok of toks) {
       const stripped = stripEnding(tok);
@@ -149,6 +177,10 @@
     const alts = new Set(variants);
     const synonym = [];
     for (const v of variants) {
+      if (ALIAS[v]) {
+        if (v.length < 3 && /^[a-z]/.test(v)) alts.delete(v);   // 'tc'는 'TM/TC'에 걸리므로 원문 용어로만
+        for (const w of ALIAS[v]) if (!alts.has(w)) { alts.add(w); synonym.push(w); }
+      }
       for (const g of SYNONYMS) {
         if (g.some((w) => norm(w) === norm(v))) g.forEach((w) => { if (!alts.has(w)) { alts.add(w); synonym.push(w); } });
       }
@@ -197,6 +229,66 @@
       this.dfCache = new Map();
     }
 
+    /** 원문 낱말 목록(낱말 → 횟수). 붙여 쓴 말을 가르거나 오타를 고칠 때만 한 번 만든다 */
+    get vocab() {
+      if (this._vocab) return this._vocab;
+      const m = new Map();
+      const add = (text, w) => { for (const x of norm((text || '').replace(/\s+/g, '|')).split(/[^가-힣a-z0-9]+/)) if (x.length >= 2 && x.length <= 10) { m.set(x, (m.get(x) || 0) + w); const y = stripEnding(x); if (y !== x && y.length >= 2) m.set(y, (m.get(y) || 0) + w); } };
+      for (const s of this.sections) { add(s.title, 5); for (const p of s.paras) add(p[0], p[2] === 'cap' ? 3 : 1); }
+      for (const [w, n] of m) if (n < 2) m.delete(w);
+      for (const g of SYNONYMS) for (const w of g) if (!m.has(norm(w))) m.set(norm(w), 3);
+      for (const w of Object.keys(ALIAS)) if (!m.has(norm(w))) m.set(norm(w), 3);
+      return (this._vocab = m);
+    }
+
+    /** '저수지여유고'처럼 붙여 쓴 말 → 원문 낱말로 가른다. 원문에 낱말로 있으면 그대로 */
+    split(variants) {
+      const w = norm(stripEnding(variants[0]));
+      if (w.length < 3) return [variants];
+      const V = this.vocab;
+      if (V.has(norm(variants[0])) || V.has(w)) return [variants];
+      const out = [];
+      let unknown = 0;
+      for (const run of (w.match(/[a-z][a-z0-9/-]*|\d[\d.,:%]*(?:년|일|월|등)?|[가-힣]+/g) || [])) {   // 한글과 숫자·영문의 경계에서 먼저 나눈다
+        if (!/[가-힣]/.test(run)) { out.push(run); continue; }
+        const L = run.length, best = Array(L + 1).fill(null);
+        best[0] = { c: 0, p: [], u: 0 };
+        for (let j = 1; j <= L; j++) for (let i = Math.max(0, j - 10); i < j; i++) {
+          const x = run.slice(i, j);
+          const n = V.get(x) || (x.length === 1 && ONE_CHAR.has(x) ? 3 : 0);
+          if (!best[i]) continue;
+          const c = best[i].c + (n ? 12 - Math.log(n) : 14 + 4 * x.length);   // 조각이 적고, 자주 쓰는 낱말일수록 좋다
+          if (!best[j] || c < best[j].c) best[j] = { c, p: [...best[i].p, x], u: best[i].u + (n ? 0 : x.length) };
+        }
+        out.push(...best[L].p);
+        unknown += best[L].u;
+      }
+      const parts = out.filter((x) => !STOP.has(x) && (x.length > 1 || ONE_CHAR.has(x)));
+      if (parts.length < 2 || unknown > w.length * 0.4) return [variants];   // 절반 가까이 모르는 말이면 가르지 않는다(없는 말은 없다고)
+      const groups = parts.map((x) => [...new Set([x, stripEnding(x)])]);
+      if (this.df([w]) > 0) groups.push([w]);   // 원문에 붙은 꼴 그대로도 나오면 구절 일치로 더한다
+      return groups;
+    }
+
+    /** 원문에 없는 말이고, 자모 하나만 다른 원문 낱말이 있으면 그 말로 ('방조재' → 방조제) */
+    fixTypo(variants, fixed) {
+      const w = variants[variants.length - 1];
+      if (!/^[가-힣]{3,}$/.test(w) || this.df(expand(variants).alts.map(norm)) > 0) return variants;
+      const code = (s) => Array.from(s).flatMap((ch) => { const c = ch.charCodeAt(0) - 0xAC00; return [Math.floor(c / 588), Math.floor(c / 28) % 21, c % 28]; });
+      const a = code(w);
+      let best = null, bn = 0;
+      for (const [x, n] of this.vocab) {
+        if (x.length !== w.length || n <= bn || !/^[가-힣]+$/.test(x) || stripEnding(x) !== x) continue;   // '하상의'처럼 조사가 붙은 꼴로는 고치지 않는다
+        const b = code(x);
+        let d = 0;
+        for (let i = 0; i < a.length && d < 2; i++) if (a[i] !== b[i]) d += near(['cho', 'jung', 'jong'][i % 3], a[i], b[i]) || (i % 3 === 1 && w.length >= 4) ? 1 : 2;   // 네 글자 넘는 말은 모음 하나쯤 아무렇게나 틀려도 헷갈릴 다른 말이 드물다
+        if (d === 1) { best = x; bn = n; }
+      }
+      if (!best) return variants;
+      fixed.push([w, best]);
+      return [best];
+    }
+
     /** 키워드 묶음이 들어 있는 절 수 (제목·본문) */
     df(alts) {
       const key = alts.join('|');
@@ -243,7 +335,6 @@
       for (const s of this.sections) {
         if (s.level === 1 && !s.title) continue;
         if (numHit ? norm(s.num).startsWith(n) : s.normTitle.includes(n)) list.push(s);
-        if (list.length >= 40) break;
       }
       // 부록(사례)·참고문헌 절은 본문 절 뒤로 — '배수문'을 치면 제4편 부록의 영산강 사례보다 본문 설계 절이 먼저
       const side = (s) => (typeof s.chapter === 'number' ? 0 : 1);
@@ -251,8 +342,15 @@
       let synonym = null;
       for (const g of SYNONYMS) {
         // 낱말을 다 쳤거나 3글자 이상 쳤을 때만 — '양수'에 '양수량' 동의어를, '여'에 '여수토' 동의어를 띄우면 헷갈린다
-        const w = g.find((x) => norm(x) === n || (n.length >= 3 && norm(x).startsWith(n)));
+        const w = g.find((x) => norm(x) === n || ((n.length >= 3 || (n.length === 2 && !list.length)) && norm(x).startsWith(n)));
         if (w) { synonym = { word: w, others: g.filter((x) => x !== w) }; break; }
+      }
+      // 현장 말('농로')·오타('방조재')·붙여 쓴 말('저수지여유고')은 원문 말로 바꿔 제목을 찾는다
+      if (!list.length && !synonym && n.length >= 2) {
+        const fixed = [], w = ALIAS[n] || this.split([n]).map((v) => this.fixTypo(v, fixed)[0]).filter((x) => x !== n && x.length > 1);
+        const hit = (s) => w.filter((o) => s.normTitle.includes(norm(o))).length;
+        for (const s of this.sections) if (s.title && hit(s)) list.push(s);
+        list.sort((a, b) => (hit(b) - hit(a)) || (side(a) - side(b)) || (a.level - b.level));
       }
       // 친 말로는 제목이 없고 동의어로는 있으면('에이프런' → 물받이) 동의어 제목을 보여 준다
       if (!list.length && synonym) {
@@ -265,11 +363,16 @@
     /** 본문 검색. 반환: { terms, isQuestion, synonyms, titleHits, hits:[{s, score, paraIdx}], counts:{vol:절 수}, paraCounts:{vol:문단 수}, total(문단), alts, groups } */
     search(q, opts = {}) {
       const pq = parseQuery(q);
+      const fixed = [];   // 고쳐 읽은 오타 [친 말, 원문 말] — 화면에 알린다
+      pq.terms = pq.terms.flatMap((v) => this.split(v)).map((v) => this.fixTypo(v, fixed));
       if (pq.phrase && this.df([norm(pq.phrase[0])]) > 0) {
         // 글자를 한 자씩 띄어 쓴 경우('여 유 고')는 붙인 형태만, 아니면 붙인 형태를 키워드로 하나 더(구절 일치 가산)
         if (pq.terms.every((t) => t[0].length === 1)) pq.terms = [pq.phrase];
         else pq.terms.push(pq.phrase);
       }
+      // '조도계수 표'의 '표'는 찾을 말이 아니라 '표를 찾는다'는 뜻 — 표 제목이 맞는 절을 올린다
+      const wantTable = pq.terms.length > 1 && pq.terms.some((v) => v[0] === '표');
+      if (wantTable) pq.terms = pq.terms.filter((v) => v[0] !== '표');
       // 여러 낱말 표현(PHRASES)이 질문에 있으면 원문 용어를 키워드로 더한다
       const nq = norm(halfWidth(q));
       const groups = pq.terms.map(expand);
@@ -286,7 +389,7 @@
       const bodyOnly = opts.scope === 'body';   // 검색 범위 '본문': 제목·경로 가중치 없이 본문 글만
       const N = this.sections.length;
       const k1 = 1.2, b = 0.75;
-      const G = groups.map((g, gi) => {
+      const all = groups.map((g, gi) => {
         const alts = g.alts.map(norm).filter(Boolean);
         const df = this.df(alts);
         const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
@@ -297,7 +400,9 @@
         const dfStrip = this.df([norm(variants[variants.length - 1])]);
         const term = variants.length > 1 && dfOrig >= dfStrip * 0.8 ? variants[0] : variants[variants.length - 1];
         return { ...g, term, nalts: alts, df, idf, chapters };
-      }).filter((g) => g.df > 0);
+      });
+      const missing = all.filter((g) => !g.df).map((g) => g.term);   // 원문에 없는 말
+      const G = all.filter((g) => g.df > 0);
       // 흔한 낱말(절의 30% 이상에 나오는 것)만으로는 결과를 만들지 않는다
       const informative = G.filter((g) => g.df < N * 0.3);
       const needInformative = informative.length > 0;
@@ -309,14 +414,18 @@
       const titleHits = [];
       let total = 0;
       for (const s of this.sections) {
-        let score = 0, matchedIdf = 0, informativeHit = false, titleAll = G.length > 0;
+        let score = 0, matchedIdf = 0, informativeHit = false, matched = false, titleAll = G.length > 0 && !missing.length;
         const paraScore = new Map();
         for (const g of G) {
           const inTitle = !bodyOnly && g.nalts.some((a) => s.normTitle.includes(a));
           const inPath = !bodyOnly && g.nalts.some((a) => s.normPath.includes(a));
           const tf = g.nalts.reduce((m, a) => Math.max(m, countIn(s.normBody, a)), 0);
           titleAll = titleAll && inTitle;
-          if (!tf && !inTitle) continue;
+          if (!tf && !inTitle) {   // 장·절 경로에 있는 말도 맞은 것으로 친다(제4장 방조제 › '제체의 침하')
+            if (inPath) { matchedIdf += g.idf; score += g.idf * 0.6; }
+            continue;
+          }
+          matched = true;
           matchedIdf += g.idf;
           if (g.df < N * 0.3) informativeHit = true;
           const tfn = tf ? (tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * s.normBody.length) / this.avgLen)) : 0;
@@ -324,12 +433,14 @@
           if (g.chapters.has(s.chapterId)) score += 1.2;
           s.normParas.forEach((np, i) => { if (g.nalts.some((a) => np.includes(a))) paraScore.set(i, (paraScore.get(i) || 0) + g.idf); });
         }
-        if (score <= 0 || (needInformative && !informativeHit)) continue;
+        if (!matched || (needInformative && !informativeHit)) continue;
+        if (wantTable) for (const g of G) if (s.paras.some((p, i) => p[2] === 'cap' && g.nalts.some((a) => s.normParas[i].includes(a)))) score += g.idf * 1.5;
         // 키워드를 많이 덮을수록 가산 (드문 키워드 비중 기준)
         score *= 0.3 + 0.7 * (matchedIdf / maxIdf);   // 평가 세트로 비교해 고른 값 (0.5/0.5·거듭제곱보다 좋음)
         // 참고문헌·부록(설계 사례 보고서)은 본문 기준보다 뒤에
         if (s.chapter === 'app' || s.chapter === 'ref') score *= 0.7;
-        const uniq = [...paraScore.keys()].sort((x, y) => (paraScore.get(y) - paraScore.get(x)) || (x - y));
+        const stub = (i) => (s.paras[i][2] === 'p' && s.normParas[i].length < 25 ? 1 : 0);   // '가. 허드슨 공식' 같은 짧은 머리글은 문장 뒤로
+        const uniq = [...paraScore.keys()].sort((x, y) => (paraScore.get(y) - paraScore.get(x)) || (stub(x) - stub(y)) || (x - y));
         counts[s.vol] = (counts[s.vol] || 0) + 1;
         paraCounts[s.vol] = (paraCounts[s.vol] || 0) + Math.max(uniq.length, 1);
         if (volFilter && !volFilter.has(s.vol)) continue;
@@ -340,7 +451,7 @@
       hits.sort((x, y) => y.score - x.score || x.s.vol - y.s.vol || x.s.order - y.s.order);
       titleHits.sort((x, y) => hits.findIndex((h) => h.s === x) - hits.findIndex((h) => h.s === y));
       return {
-        terms: G.map((g) => g.term), isQuestion: pq.isQuestion,
+        missing, fixed, terms: G.map((g) => g.term), isQuestion: pq.isQuestion,
         synonyms: [...new Set(G.flatMap((g) => g.synonym))],
         titleHits: titleHits.slice(0, 3), hits, counts, paraCounts, total,
         alts: G.flatMap((g) => g.alts),

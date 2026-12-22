@@ -28,7 +28,7 @@ def tidy(x):
     if isinstance(x, list):
         return [tidy(i) for i in x]
     if isinstance(x, dict):
-        return {k: (v if k == 'eq' else tidy(v)) for k, v in x.items()}
+        return {k: (v.replace(chr(0xE04D), '|') if k == 'eq' else tidy(v)) for k, v in x.items()}   # U+E04D: 원문 283쪽 'EN|DN'의 세로줄
     return x
 
 
@@ -73,6 +73,126 @@ def eq_plain(s):
 
 def plain_caption(t):
     return eq_plain(t) if t and EQ_HINT.search(t) else t
+
+
+# 한 칸에 여러 줄을 쌓아 행을 대신한 표(조도계수·간접노무비율·펌프 효율 등) → 실제 행으로 나눈다(28차 검토).
+# 쌓인 채로 두면 화면이 좁아 값 하나가 줄바꿈되는 순간 옆 칸과 줄이 어긋나고, 엑셀로 복사하면 값 20개가 한 칸에 붙는다.
+# 나눌 표는 tools/stacked_rows.json 에 적은 것만: 줄마다 원문 PDF에서 같은 높이에 있는지 좌표로 확인했거나 쪽 그림을 눈으로 본 것.
+#   {"절/블록": {"행": {"keep": [나누지 않을 열], "rows": [[칸별 줄 번호 | [처음, 끝] | "글" | null | "^"(위 칸과 합침)]]}}}
+STACKED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stacked_rows.json')
+STACKED = json.load(open(STACKED_PATH, encoding='utf-8')) if os.path.exists(STACKED_PATH) else {}
+
+
+def cell_lines(c):
+    """칸 → 줄마다 (글, runs|None)"""
+    texts = c['text'].split('\n') if c['text'] else []
+    if not c.get('runs'):
+        return [(t.strip(), None) for t in texts]
+    lines = [[]]
+    for r in c['runs']:
+        if isinstance(r, str):
+            for k, part in enumerate(r.split('\n')):
+                if k:
+                    lines.append([])
+                if part:
+                    lines[-1].append(part)
+        else:
+            lines[-1].append(r)
+    if len(lines) != len(texts):   # 줄 수가 맞지 않으면(수식 안 줄바꿈 등) 나누지 않는다
+        return None
+    return [(t.strip(), rs if any(isinstance(x, dict) for x in rs) else None) for t, rs in zip(texts, lines)]
+
+
+# HWP에 개체(OLE)로 넣어 글로 뽑히지 않는 수식·기호: 원문 쪽 그림을 보고 채운 것 (tools/manual_fix.json)
+MANUAL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manual_fix.json')
+MANUAL = json.load(open(MANUAL_PATH, encoding='utf-8')) if os.path.exists(MANUAL_PATH) else {}
+
+
+def dollar_runs(t):
+    """'$…$' 안은 수식 → runs 목록"""
+    return [({'eq': x} if i % 2 else x) for i, x in enumerate(t.split('$')) if x]
+
+
+def runs_plain(runs):
+    return ''.join(r if isinstance(r, str) else f" {r['eq']} " if 'eq' in r else r.get('sup') or r.get('sub') or '' for r in runs)
+
+
+def apply_manual(key, blocks, bi, ops):
+    if ops == 'hide':
+        blocks[bi] = {'t': 'p', 'text': '', 'caption_of_prev': True}
+        return
+    b = blocks[bi]
+    for op in ops:
+        tgt = b if 'cell' not in op else next(c for c in b['cells'] if [c['r'], c['c']] == op['cell'])
+        if 'set' in op:
+            runs = []
+            for i, line in enumerate(op['set'].split('\n')):
+                runs += (['\n'] if i else []) + dollar_runs(line)
+        else:
+            src, runs, hit = tgt.get('runs') or [tgt['text']], [], 0
+            for r in src:
+                if isinstance(r, str) and op['find'] in r and not hit:
+                    a, z = r.split(op['find'], 1)
+                    runs += ([a] if a else []) + dollar_runs(op['to']) + ([z] if z else [])
+                    hit = 1
+                else:
+                    runs.append(r)
+            if not hit:
+                raise SystemExit(f"manual_fix: {key} 에서 {op['find']!r} 를 찾지 못함")
+        tgt['text'] = re.sub(r'[ \t]+', ' ', runs_plain(runs)).strip()
+        if any(isinstance(r, dict) for r in runs):
+            tgt['runs'] = runs
+        else:
+            tgt.pop('runs', None)
+        stats['manual_fix'] = stats.get('manual_fix', 0) + 1
+
+
+def split_stacked(b, spec):
+    for r in sorted((int(k) for k in spec), reverse=True):   # 아래 행부터 나눠야 위 행 번호가 밀리지 않는다
+        sp = spec[str(r)]
+        cs = sorted((c for c in b['cells'] if c['r'] == r), key=lambda c: c['c'])
+        got = [cell_lines(c) for c in cs]
+        for col, a, z in sp.get('join', []):   # 두 줄에 걸친 한 문장('기타경비 공사규모판단⏎④+⑤+⑧')은 한 행에 모은다
+            g = next(g for c, g in zip(cs, got) if c['c'] == col)
+            (ta, ra), (tz, rz) = g[a], g[z]
+            g[z] = (ta + '\n' + tz, (ra or [ta]) + ['\n'] + (rz or [tz]) if ra or rz else None)
+            g[a] = ('', None)
+        if any(g is None for g in got) or any(c['rs'] != 1 and len(g) > 1 and c['c'] not in sp.get('keep', []) for c, g in zip(cs, got)):
+            stats.setdefault('stacked_skipped', []).append(b.get('caption', '')[:20] + str(r))
+            continue
+        keep = set(sp.get('keep', []))
+        rows = sp.get('rows')
+        if rows is None:
+            n = max(len(g) for c, g in zip(cs, got) if c['c'] not in keep)
+            # 한 줄뿐인 칸은 그 묶음 전체의 이름이므로 합친 칸으로 둔다
+            ks = [k for k in range(n) if any(k < len(g) and g[k][0] for c, g in zip(cs, got) if c['c'] not in keep and len(g) > 1)]   # 모든 칸이 빈 줄(띄어 놓은 줄)은 행으로 만들지 않는다
+            rows = [[('^' if i else [0, len(g) - 1]) if c['c'] in keep or len(g) <= 1 else (k if k < len(g) else None) for c, g in zip(cs, got)] for i, k in enumerate(ks)]
+        new, above = [], {}
+        for k, row in enumerate(rows):
+            for c, g, pick in zip(cs, got, row):
+                if pick == '^':
+                    above[c['c']]['rs'] += 1
+                    continue
+                ls = [(pick, None)] if isinstance(pick, str) else [] if pick is None else g[pick[0]:pick[1] + 1] if isinstance(pick, list) else [g[pick]] if pick < len(g) else []
+                while ls and not ls[-1][0]:
+                    ls = ls[:-1]
+                cell = {'r': r + k, 'c': c['c'], 'rs': c['rs'] if not k else 1, 'cs': c['cs'], 'text': '\n'.join(t for t, _ in ls)}
+                if any(rs for _, rs in ls):
+                    runs = []
+                    for j, (t, rs) in enumerate(ls):
+                        runs += (['\n'] if j else []) + (rs or [t])
+                    cell['runs'] = runs
+                new.append(cell)
+                above[c['c']] = cell
+        add = len(rows) - 1
+        for c in b['cells']:
+            if c['r'] > r:
+                c['r'] += add
+            elif c['r'] < r < c['r'] + c['rs']:   # 위에서 걸쳐 내려온 합친 칸
+                c['rs'] += add
+        b['cells'] = sorted([c for c in b['cells'] if not any(c is x for x in cs)] + new, key=lambda c: (c['r'], c['c']))
+        b['rows'] += add
+        stats['stacked_rows'] = stats.get('stacked_rows', 0) + 1
 
 
 def fix_blocks(blocks):
@@ -153,6 +273,15 @@ for v in index:
             stats['title_fix'] = stats.get('title_fix', 0) + 1
         s.pop('title_raw', None) if s.get('title_raw') == s.get('title') else None
         s['blocks'] = fix_blocks(tidy(s['blocks']))
+        for bi in range(len(s['blocks'])):
+            if f"{s['id']}/{bi}" in MANUAL:
+                apply_manual(f"{s['id']}/{bi}", s['blocks'], bi, MANUAL[f"{s['id']}/{bi}"])
+        for bi, b in enumerate(s['blocks']):
+            if f"{s['id']}/{bi}" in STACKED and b['t'] == 'table':
+                split_stacked(b, STACKED[f"{s['id']}/{bi}"])
+                for c in b['cells']:   # 여러 행에 걸친 이름을 세로로 띄어 쓴 것('경⏎⏎⏎비') — 빈 줄을 없앤다
+                    if c['rs'] >= 3 and '\n\n' in c['text'] and not c.get('runs'):
+                        c['text'] = re.sub(r'\n{2,}', '\n', c['text']).strip()
     # 원문 목차에 없는 본문 절(제1편 5.10 등)은 쪽 번호를 모른다 → 앞뒤 절 쪽 사이로만 알려 준다(출처 복사에는 넣지 않음)
     secs = vol['sections']
     for i, s in enumerate(secs):

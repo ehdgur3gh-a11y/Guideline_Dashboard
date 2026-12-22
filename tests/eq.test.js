@@ -47,3 +47,11 @@ assert.strictEqual(T('I=V^2 n^2 /R^4/3'), 'I=V²n²/R^(4/3)');
 assert.strictEqual(T('V^2/2g'), 'V²/2g');
 assert.strictEqual(T('m^3 /s'), 'm³/s');
 console.log('분수 지수 OK');
+// 28차: 중괄호 없는 분수는 빈칸 없이 붙은 덩어리 전체가 분자·분모 — 'V²/2 · g', '(1/3),000'이 되지 않게(글이 아니라 그림의 분모를 본다)
+const den = (s) => (window.KRCEq.render(s).match(/eq-den">(.*?)<\/span><\/span>/) || [])[1].replace(/<[^>]+>/g, '');
+assert.strictEqual(den('V^2 over 2g'), '2g');
+assert.strictEqual(den('1 over 3,000'), '3,000');
+assert.strictEqual(den('5-(-3) over 200×80'), '200×80');
+assert.strictEqual(T('C^-1.85'), 'C^(−1.85)');
+assert.strictEqual(T('10^-5'), '10⁻⁵');
+console.log('붙은 분수·음수 지수 OK');

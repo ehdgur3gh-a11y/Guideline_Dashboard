@@ -683,8 +683,8 @@ details.present > summary small { color: var(--muted); margin-left: 4px; }
 @media (max-width: 700px) {
   /* A. 원문 읽기: 흰 카드를 화면 끝까지 — 글 폭을 넓히고 테두리·회색 여백을 없앤다 */
   .article { margin: -14px -12px 0; padding: 14px 16px 24px; border: 0; border-radius: 0; }
-  .article .path .pfull { display: none; }
-  .article .path .pshort { display: inline; }
+  .path .pfull { display: none; }
+  .path .pshort { display: inline; }
   .article h1 { margin: 2px 0 10px; }
   .article .toolbar { flex-wrap: wrap; gap: 8px; }
   .article .toolbar > .btn { flex: 0 0 auto; flex-direction: row; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 0.9375rem; }
@@ -1179,3 +1179,46 @@ details.present > summary .pt small { margin-left: 4px; white-space: nowrap; }
   html[data-scale="1"] .todo a, html[data-scale="2"] .todo a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 0; }
   html[data-scale="1"] .todo .muted, html[data-scale="2"] .todo .muted { grid-column: 2; font-size: 0.875rem; }
 }
+
+/* ===== 28차 ===== */
+/* 긴 절에서 '1) 댐 높이' 같은 작은 소제목이 눈에 걸리게 */
+.content p.sub2 { font-weight: 700; margin-top: 14px; }
+/* '[표 7.3.9]' 링크가 '[표 / 7.3.9]'로 갈라지지 않게(절 제목 링크처럼 긴 것은 접힌다) */
+.content a.xref { white-space: nowrap; }
+.content a.xref[href*="/s/"]:not([href*="?at="]) { white-space: normal; }
+/* 전체 목차: 다른 목록 화면처럼 가운데, 넓은 화면은 두 줄로 놓아 7개 편이 한눈에. 장은 상자 대신 가는 선 */
+.toc-page { max-width: 900px; margin-inline: auto; }
+.tocgrid { display: grid; gap: 12px; }
+@media (min-width: 1101px) { .toc-page { max-width: 1140px; } .tocgrid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.tocvol .children { gap: 0; }
+.tocvol .children a { min-height: 44px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; }
+/* 검색 결과 카드는 어디를 눌러도 열린다(제목 링크를 카드 전체로 넓힘). 출처 복사 단추만 위에 */
+.results > li { position: relative; }
+.results .ttl a::after { content: ''; position: absolute; inset: 0; }
+.results > li > .icon-btn { position: relative; z-index: 1; }
+@media (hover: hover) { .results > li:hover { background: var(--surface-2); } .results > li:hover .ttl a { text-decoration: underline; text-underline-offset: 4px; } }
+/* 고쳐 읽은 오타·뺀 말 알림 */
+.tell { margin: 0; padding: 10px 14px; border-left: 3px solid var(--accent, #E06A2B); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: 0.9375rem; }
+.tobody { margin: 0; } .tobody a, .resume a { display: inline-flex; align-items: center; min-height: 44px; }
+.resume { margin: 0; }
+/* 시설 카드: 관리 지사 전화는 누르기 쉬운 단추로 */
+.fcall { margin: 0; } .fcall .btn { font-variant-numeric: tabular-nums; }
+/* 시설 현황 둘째 줄이 몇 px 들여지던 것 */
+details.present > summary .pt small { margin-left: 0; }
+/* 찾은 말 이동 막대: 넓은 화면도 화면 아래에 떠 있게(긴 절에서 맨 위까지 올라가야 누를 수 있던 것) */
+.hitnav .ht { display: inline-flex; gap: 6px; min-width: 0; align-items: baseline; }
+.hitnav .hq { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hitnav .hn { flex: none; white-space: nowrap; }
+@media (min-width: 701px) {
+  .article .toolbar > .hitnav:not(.none) { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 56; margin: 0; max-width: min(460px, calc(100vw - 160px)); min-height: 50px; padding: 0 6px 0 18px; background: var(--ink); color: #fff; box-shadow: var(--shadow-float); }
+  .article .toolbar > .hitnav:not(.none) button { color: #fff; }
+  html.has-hitbar body { padding-bottom: 80px; }
+  html.has-hitbar .findbar { bottom: 82px; }   /* '이 절에서 찾기' 칸이 이동 막대를 덮지 않게 그 위에 */
+}
+/* 폰을 가로로 눕히면(높이 480px 이하) 두 줄 머리와 편 체크칸이 화면을 다 차지하던 것 → 메뉴 줄을 접고 본문을 먼저 */
+@media (max-height: 480px) and (min-width: 701px) and (max-width: 1100px) {
+  .topbar .in { flex-wrap: nowrap; } .topbar .nav { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .topbar .nav a, .topbar .nav button { white-space: nowrap; flex: none; }
+  .topbar { position: static; } .filters { display: none; } .vchips { display: flex; } .tv-tools { gap: 6px; }
+}
+.cimg { color: var(--muted); font-size: 0.9375rem; }

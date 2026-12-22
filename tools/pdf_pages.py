@@ -51,6 +51,8 @@ def one_up(src):
     return out, texts
 
 
+# 자동으로 못 찾은 절 시작 쪽 — 원문 쪽 그림으로 확인(28차 검토). 목차 쪽 번호가 앞뒤로 어긋나 창 밖으로 벗어난 곳
+PAGE_FIX = {'2-5.5.2': 143, '4-4.4.2': 80, '4-4.4.3': 85, '4-4.5.1': 85, '5-4.2.1': 79, '5-4.2.2': 79}
 raws = []   # 쪽마다 줄바꿈이 살아 있는 글(머리말 줄을 찾을 때)
 prints = []   # 쪽마다 인쇄 쪽 번호
 
@@ -71,7 +73,7 @@ def line_text(t):
 def printed_no(page, clip=None):
     """쪽 아래 끝의 인쇄 쪽 번호 '- 328 -' → 328. 없으면 0 (표지·간지·목차). 글 순서로는 중간에 섞여 나오므로 자리로 찾는다."""
     r = clip or page.rect
-    ws = sorted((w for w in page.get_text('words', clip=r) if w[1] > r.y0 + r.height * 0.88), key=lambda w: (round(w[1]), w[0]))
+    ws = sorted((w for w in page.get_text('words', clip=r) if w[1] > r.y0 + r.height * 0.84), key=lambda w: (round(w[1]), w[0]))
     toks = [w[4] for w in ws]
     for i in range(len(toks) - 2):
         if toks[i] in '-－–' and toks[i + 1].isdigit() and toks[i + 2] in '-－–':
@@ -117,7 +119,7 @@ for vol, path in sorted(sources):
     for i, t in enumerate(texts):
         if '목차' in t[:40] or sum(1 for k in ch_keys if k in t) >= 3:
             front.add(i + 1)
-        elif sum(1 for _, k in keys if k and k in t) >= 6 or '간지' in t[:30]:   # '제1장 간지(앞쪽)'
+        elif (sum(1 for _, k in keys if k and k in t) >= 6 and not printed[i]) or '간지' in t[:30]:   # '제1장 간지(앞쪽)'. 짧은 절이 몰린 본문 쪽에는 쪽 번호가 찍혀 있다
             divider.add(i + 1)
     # 처음 쪽 차이(PDF 쪽 − 인쇄 쪽): 본문 쪽에서 머리말이 나오는 곳들의 차이 중 자주 나오는 값의 가장 작은 것
     # (쪽 번호 없는 쪽 때문에 뒤로 갈수록 커진다 — 제4편 +10 → +13)
@@ -189,6 +191,9 @@ for vol, path in sorted(sources):
         if found:
             pages[s['id']] = found
             free += 1
+    for k, pg in PAGE_FIX.items():
+        if k in pages:
+            pages[k] = pg
     # 블록 → PDF 쪽: 제목 있는 표, '[그림 …]' 제목 문단, 그리고 본문 문단(앞 18글자).
     # 절 쪽부터 다음 절 쪽까지에서 찾고, 쪽은 블록 차례대로 줄지 않게(앞 블록 쪽보다 앞서지 않게) 고른다.
     # 표 뷰어·그림 자리 단추는 그 쪽을 열고, 원문 창은 본문을 읽는 자리의 쪽으로 따라간다.
@@ -209,7 +214,10 @@ for vol, path in sorted(sources):
                 cap = ''
             if len(cap) < 8:
                 continue
-            hit = next((i + 1 for i in range(floor - 1, min(n, stop + 1)) if cap in texts[i]), None)
+            # 같은 번호 표가 다음 쪽에 '(계속)'으로 이어지면 앞쪽의 첫 표가 아니라 '(계속)'이 붙은 쪽
+            full = norm(b.get('caption', '').partition('(계속)')[0] + '(계속)') if b['t'] == 'table' and '(계속)' in b.get('caption', '') else ''
+            hit = next((i + 1 for i in range(floor - 1, min(n, stop + 1)) if full in texts[i]), None) if full else None
+            hit = hit or next((i + 1 for i in range(floor - 1, min(n, stop + 1)) if cap in texts[i]), None)
             if hit:
                 tables[f"{s['id']}/{bi}"] = hit
                 floor = hit

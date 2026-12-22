@@ -53,6 +53,7 @@ const EXTRA = [
   // 25차: 본문에 정의가 있는데 규칙(문단 끝 '말한다'·21자 이하 등)으로 못 잡던 것 — 원문 문장에서 그 용어 부분만
   ['만수위', '', '만수위는 비홍수시 댐에 의하여 저수될 수 있는 최고수위로 물수지 분석 결과에 의해 유효저수량을 산정하고 여기에 사수량과 여유 수량을 가산하여 총저수량을 산정하고 만수위를 결정한다.', '1-4.1.7', 3],
   ['유효저수량', '', '유효저수량은 농업, 생ㆍ공업용수, 발전 및 하천의 정상적 기능유지 등을 위한 저수량이며 홍수조절이 있는 경우 이를 포함한 저수량이다. (유효저수량 = 만수위까지의 저수량 − (사수량 + 여유수량))', '1-4.1.7', 7],
+  ['여유고', '', '여유고는 계획홍수량을 월류시키지 않기 위한 여유이며, 홍수시의 풍파, 배수(背水) 등으로 인해 생기는 일시적인 수위상승에 대비하여 설정되는 것이다.', '4-7.4.2', 0],
   ['여유고', '', '여유고라 함은 계획최대유량에 대한 수면으로부터 ① 라이닝수로에서는 라이닝 정상부까지, ② 플륨형 수로에서는 플륨 정상부까지, ③ 터널 및 암거 단면에서는 정상면까지, ④ 굴착수로에서는 양안 토공높이까지의 높이를 말한다.', '1-7.3.5', 93],
   ['소류력', '', '소류력이라 함은 수류로 인하여 수로 윤변에 가지는 힘으로 면에 평행하게 흐름방향으로 작용한다.', '1-7.3.5', 54],
   ['소류유속', '', '소류유속이란 흙을 수로바닥에 침전시키지 않고 흐르는 최소유속을 말한다.', '1-7.3.5', 54],
@@ -192,9 +193,13 @@ for (const e of out) {
   if (!by.has(k)) by.set(k, { t: e.t, alt: e.alt, defs: [] });
   const g = by.get(k);
   if (!g.alt && e.alt) g.alt = e.alt;
+  const same = !e.ext && g.defs.find((x) => x.id && S.norm(x.d) === S.norm(e.d));   // 글이 같은 정의(용수간선: 제1·3편)는 한 번만, 출처는 둘 다
+  if (same) { (same.also = same.also || []).push({ id: e.id, bi: e.bi }); continue; }
   g.defs.push(e.ext ? { d: e.d, ext: e.ext } : { d: e.d, id: e.id, bi: e.bi });
 }
-const terms = [...by.values()].map((g) => { g.defs.sort((a, b) => (a.ext ? 1 : 0) - (b.ext ? 1 : 0)); return g; })
+// 정의가 여럿일 때 맨 앞에 보일 것: 한 시설에만 맞는 정의(배수로 여유고)보다 두루 맞는 정의
+const FIRST = { '여유고': '4-7.4.2' };
+const terms = [...by.values()].map((g) => { g.defs.sort((a, b) => (a.ext ? 1 : 0) - (b.ext ? 1 : 0) || (FIRST[g.t] === b.id ? 1 : 0) - (FIRST[g.t] === a.id ? 1 : 0)); return g; })
   .sort((a, b) => a.t.localeCompare(b.t, 'ko'));
 const js = '/* 자동 생성: tools/build_glossary.js — 직접 고치지 마세요 */\nwindow.KRC_TERMS=' + JSON.stringify({ terms, rawris: 'https://rawris.ekr.or.kr/facilities.do?page=facilities_terms' }) + ';\n';
 fs.writeFileSync(path.join(root, 'web/data/glossary.js'), js);
