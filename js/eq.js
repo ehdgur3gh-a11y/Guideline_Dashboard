@@ -4,7 +4,7 @@
   'use strict';
 
   const SYMBOLS = {
-    cdot: '·', times: '×', div: '÷', '+-': '±', pm: '±', plusminus: '±', '-+': '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥',
+    cdot: '·', times: '×', div: '÷', '+-': '±', plusminus: '±', '-+': '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥',
     neq: '≠', ne: '≠', approx: '≈', simeq: '≃', equiv: '≡', inf: '∞', infty: '∞', infinity: '∞', sum: '∑', int: '∫', prod: '∏',
     partial: '∂', nabla: '∇', deg: '°', prime: '′', therefore: '∴', because: '∵', larrow: '←', rarrow: '→', lrarrow: '↔',
     uparrow: '↑', downarrow: '↓', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', sim: '∼', propto: '∝', angle: '∠',
@@ -168,6 +168,9 @@
         p += 3;
         return `${a.v}/${c.v}`;
       }
+      // 'C^-1.85'·'10^-5': 빼기와 숫자가 한 덩어리, 'x^2n': 숫자에 붙은 글자까지 (한글은 빈칸 없이 붙은 것을 모두 지수로 올린다)
+      if (a && a.k === 'ch' && /[-−]/.test(a.v) && b && b.k === 'num' && !b.gap) { p += 2; return `−${b.v}`; }
+      if (a && a.k === 'num' && b && b.k === 'word' && !b.gap && b.v.length === 1) { p += 2; return `${a.v}<i>${esc(b.v)}</i>`; }
       return atom();
     }
     function atomWithScripts() {
@@ -182,21 +185,55 @@
       return base;
     }
 
+    // 'a over b'에서 중괄호가 없으면 한글은 빈칸 없이 붙은 덩어리 전체를 분자·분모로 잡는다: '1 over 3,000' → 1/3000, 'V^2 over 2g' → V²/(2g)
+    // meta: 조각마다 { gap 앞에 빈칸, grp 중괄호 묶음, ch 글자, stop 여기서 끊김 }
+    const isStop = (t) => t.k === 'sp' || (t.k === 'sym' && /[≤≥]/.test(t.v)) || (t.k === 'ch' && /[=<>\[\]]/.test(t.v)) || (t.k === 'word' && /^(left|right|over|times|cdot|leq|geq|le|ge|approx|therefore)$/i.test(t.v));
+    function numerator(parts, meta) {
+      let html = parts.pop(), m = meta.pop();
+      if (m.grp || m.stop) return html;
+      let depth = m.ch === ')' ? 1 : 0;
+      while (parts.length && !m.gap) {
+        const q = meta[meta.length - 1];
+        if (q.stop || (q.grp && !depth) || (q.ch === '(' && !depth) || (q.ch === ',' && q.gapAfter)) break;
+        if (q.ch === ')') depth++;
+        if (q.ch === '(') depth--;
+        html = parts.pop() + html;
+        m = meta.pop();
+      }
+      return html;
+    }
+    function denominator() {
+      const t0 = peek();
+      if (!t0) return '';
+      if (t0.k === '{') return atomWithScripts();
+      let depth = 0, html = '';
+      for (let first = true; peek(); first = false) {
+        const t = peek();
+        if (!first && (t.gap || isStop(t) || '}#&'.includes(t.k) || (t.k === '{' && !depth))) break;
+        if (t.k === 'ch' && t.v === ')' && !depth) break;
+        if (t.k === 'ch' && t.v === '(') depth++;
+        if (t.k === 'ch' && t.v === ')') depth--;
+        html += atomWithScripts();
+      }
+      return html;
+    }
     function seq(stop) {
-      const parts = [];
+      const parts = [], meta = [];
       const lines = [];   // 맨 바깥의 '#'(줄바꿈)으로 나뉜 줄 — 여러 줄 계산식이 한 줄로 뭉치지 않게
       while (p < toks.length && toks[p].k !== stop) {
         const t = toks[p];
         if (t.k === '}' && stop !== '}') { p++; continue; }
         if (t.k === 'word' && t.v.toLowerCase() === 'over' && parts.length) {
           p++;
-          const num = parts.pop();
-          const den = atomWithScripts();
+          const num = numerator(parts, meta);
+          const den = denominator();
+          meta.push({ gap: true, grp: true });
           parts.push(`<span class="eq-frac"><span class="eq-num">${num}</span><span class="eq-den">${den}</span></span>`);
           continue;
         }
-        if (t.k === '#' && stop === null) { p++; lines.push(parts.splice(0).join('')); continue; }
-        if (t.k === '#' || t.k === '&') { p++; parts.push(' '); continue; }
+        if (t.k === '#' && stop === null) { p++; lines.push(parts.splice(0).join('')); meta.length = 0; continue; }
+        if (t.k === '#' || t.k === '&') { p++; parts.push(' '); meta.push({ gap: true, stop: true }); continue; }
+        meta.push({ gap: !!t.gap, grp: t.k === '{', ch: t.k === 'ch' ? t.v : '', stop: isStop(t) });
         parts.push(atomWithScripts());
       }
       if (lines.length) {
@@ -220,7 +257,7 @@
   }
 
   /** HWP 수식 스크립트 → 한 줄 글 ('D15F/D85B < 5', 'H²', '√(gH)') — 표 복사·CSV·검색 미리보기용 */
-  const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '.': '·', "'": '′', '+': '⁺' };
+  const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '-': '⁻', '−': '⁻', "'": '′', '+': '⁺' };
   const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   function toText(script) {
     if (!script) return '';
@@ -234,7 +271,8 @@
       else if (m[1]) stack.pop();
       else { const n = { tag: m[2], cls: (/class="([^"]*)"/.exec(m[3]) || [])[1] || '', kids: [] }; top.kids.push(n); stack.push(n); }
     }
-    const wrap = (t) => (/^[\p{L}\p{N}.'′]+$/u.test(t) ? t : `(${t})`);
+    const wrapped = (t) => { if (t[0] !== '(' || !t.endsWith(')')) return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
+    const wrap = (t) => (/^[\p{L}\p{N}.'′]+$/u.test(t) || /^\d{1,3}(,\d{3})+$/.test(t) || wrapped(t) ? t : `(${t})`);   // '1/3,000'은 괄호 없이
     const text = (n) => {
       if (typeof n === 'string') return n;
       const inner = () => n.kids.map(text).join('');
@@ -242,9 +280,10 @@
       if (n.cls.includes('eq-sqrt')) {
         const idxN = n.kids.find((k) => k.cls && k.cls.includes('eq-idx'));
         const rad = n.kids.find((k) => k.cls && k.cls.includes('eq-rad') && !k.cls.includes('sign'));
-        { const r = rad ? text(rad).trim() : ''; return `${idxN ? text(idxN) : ''}√${r.length > 1 && !/^\(.*\)$/.test(r) ? `(${r})` : r}`; }   // 이미 괄호로 싸였으면 한 번 더 싸지 않는다
+        { const r = rad ? text(rad).trim() : ''; return `${idxN ? text(idxN) : ''}√${r.length > 1 && !wrapped(r) ? `(${r})` : r}`; }   // 이미 괄호 한 쌍으로 싸였으면 한 번 더 싸지 않는다('(a)/(b)'는 싼다)
       }
       if (n.cls.includes('eq-pile') || n.cls.includes('eq-lines')) return n.kids.map(text).join('; ');
+      if (n.cls.includes('eq-bar')) { const t = inner().trim(); return t.length === 1 ? `${t}̄` : inner(); }   // 평균 H̄의 윗줄
       if (n.tag === 'sup' && !n.cls.includes('eq-idx')) { const t = inner().trim(); return [...t].every((c) => SUP[c]) ? [...t].map((c) => SUP[c]).join('') : `^${wrap(t)}`; }
       return inner();
     };
