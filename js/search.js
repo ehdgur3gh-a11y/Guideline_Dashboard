@@ -196,7 +196,8 @@
   }
 
   class Index {
-    constructor(data) {
+    /** figWords: 그림 속 이름("절/블록" → [이름…], data/figs.js) — 글로 뽑히지 않는 구조 그림의 부위 이름으로도 그 절을 찾게 */
+    constructor(data, figWords) {
       this.vols = data.vols;
       this.sections = [];
       this.byId = new Map();
@@ -216,10 +217,13 @@
               if (b.caption) s.paras.push([b.caption, bi, 'cap']);
               s.paras.push([b.cells.map(plainText).join(' '), bi, 'table']);
             } else if (b.t === 'fig' && b.caption) s.paras.push([b.caption, bi, 'fig']);
+            const fw = figWords && figWords[`${s.id}/${bi}`];
+            if (fw) s.paras.push([fw.join(', '), bi, 'figword']);
           });
           s.normTitle = norm(s.title);
           s.normParas = s.paras.map((p) => norm(p[0]));
-          s.normBody = s.normParas.join('\u0001');
+          s.normBody = s.normParas.filter((_, i) => s.paras[i][2] !== 'figword').join('\u0001');   // 그림 속 이름은 낱말 빈도(순위)에 넣지 않는다
+          s.normFig = s.normParas.filter((_, i) => s.paras[i][2] === 'figword').join('\u0001');
           lenSum += s.normBody.length;
           this.sections.push(s);
           this.byId.set(s.id, s);
@@ -295,6 +299,7 @@
       if (this.dfCache.has(key)) return this.dfCache.get(key);
       let n = 0;
       for (const s of this.sections) if (alts.some((a) => s.normTitle.includes(a) || s.normBody.includes(a))) n++;
+      if (!n) for (const s of this.sections) if (s.normFig && alts.some((a) => s.normFig.includes(a))) n++;   // 본문에는 없고 그림 속에만 있는 이름
       this.dfCache.set(key, n);
       return n;
     }
@@ -419,7 +424,7 @@
         for (const g of G) {
           const inTitle = !bodyOnly && g.nalts.some((a) => s.normTitle.includes(a));
           const inPath = !bodyOnly && g.nalts.some((a) => s.normPath.includes(a));
-          const tf = g.nalts.reduce((m, a) => Math.max(m, countIn(s.normBody, a)), 0);
+          const tf = g.nalts.reduce((m, a) => Math.max(m, countIn(s.normBody, a)), 0) || (s.normFig && g.nalts.some((a) => s.normFig.includes(a)) ? 1 : 0);
           titleAll = titleAll && inTitle;
           if (!tf && !inTitle) {   // 장·절 경로에 있는 말도 맞은 것으로 친다(제4장 방조제 › '제체의 침하')
             if (inPath) { matchedIdf += g.idf; score += g.idf * 0.6; }
