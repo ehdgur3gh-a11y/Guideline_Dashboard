@@ -864,7 +864,7 @@
         </div><button type="button" class="icon-btn" data-act="cite" data-id="${s.id}" aria-label="출처 복사" title="출처 복사">${I.copy}</button></li>`;
     }).join('');
     // 시설은 찾았고 본문에만 없을 때: 큰 '결과 없음' 상자 대신 한 줄 — 찾던 것(시설)이 바로 보이게
-    const emptyMini = `<p class="empty noresult-mini">실무요령 본문에는 ‘${esc(q)}’이(가) 나오지 않습니다. <a href="#/terms?q=${q2(q)}">용어 사전에서 찾기</a></p>`;
+    const emptyMini = `<p class="empty noresult-mini">실무요령 본문에는 ‘${esc(q)}’${josa(q, '이', '가')} 나오지 않습니다. <a href="#/terms?q=${q2(q)}">용어 사전에서 찾기</a></p>`;
     // 시설 이름('용천저수지')이면 맨 위에 시설정보 카드 — 시설 자료(445KB)는 결과가 없거나 시설 종류 말이 들어 있을 때만 받는다
     const wantFac = scope !== 'body' && (vTotal <= 3 || FAC_WORD.test(q));   // '성주댐'처럼 본문에 한두 번 스친 이름도 시설을 본다
     if (wantFac && !window.KRC_FAC) {
@@ -882,7 +882,7 @@
     const facFound = !!facSlot && !facSlot.startsWith('<div data-slot');
     const nothing = !vTotal && !numCards && !defHit;
     const filteredOut = !r.hits.length && vTotal > 0;   // 고른 편에만 없을 때(옛 주소 등)
-    const emptyHtml = `<section class="empty card noresult"><p class="big">실무요령 본문에서 ‘${esc(q)}’을(를) 찾지 못했습니다</p>
+    const emptyHtml = `<section class="empty card noresult"><p class="big">실무요령 본문에서 ‘${esc(q)}’${josa(q, '을', '를')} 찾지 못했습니다</p>
         <p class="muted">이렇게 찾아보세요 — 짧은 낱말, 절 번호, 다른 표기</p>
         <p class="ex">${['저수지', '물넘이', '여유고', '4.2.1'].map((x) => `<a class="tchip" href="#/search?q=${q2(x)}">${x}</a>`).join('')}</p>
         <p class="go"><a href="#/terms?q=${q2(q)}">${I.book}용어 사전에서 찾기</a><a href="#/fac?q=${q2(q)}">${I.dam}시설정보에서 찾기</a><a href="#/toc">${I.list}전체 목차</a></p></section>`;
@@ -895,7 +895,7 @@
         ${tellLine}${vchips}${sumLine}
         <div class="summary"><span class="muted">본문 ${r.total.toLocaleString('ko-KR')}문단에 나옴</span>${notes.join('')}</div>
         ${facSlot}${defHit ? defCard(defHit) : ''}${scope === 'body' ? '' : m3HitHtml(q)}${numCards}${titleCards}
-        ${items ? `<ol class="results">${items}</ol>${more}` : nothing ? (facFound ? emptyMini : emptyHtml) : filteredOut ? `<p class="empty card">고른 편에는 ‘${esc(q)}’이(가) 없습니다. <a href="${vHref(0)}">전체 편에서 보기 (${vTotal}개 절)</a></p>` : ''}
+        ${items ? `<ol class="results">${items}</ol>${more}` : nothing ? (facFound ? emptyMini : emptyHtml) : filteredOut ? `<p class="empty card">고른 편에는 ‘${esc(q)}’${josa(q, '이', '가')} 없습니다. <a href="${vHref(0)}">전체 편에서 보기 (${vTotal}개 절)</a></p>` : ''}
       </div>
       <aside class="side">
         ${FEATURES.ask ? `<a class="card titlehit" style="background:var(--surface)" href="#/ask?q=${q2(q)}"><span class="k">${I.ask} 질문으로 찾기</span><span>${esc(q)}</span></a>` : ''}
@@ -908,6 +908,11 @@
   function roOf(w) {
     const j = /[가-힣]$/.test(w || '') ? (w.charCodeAt(w.length - 1) - 0xAC00) % 28 : 0;
     return j && j !== 8 ? '으로' : '로';
+  }
+  /* 조사 '을/를'·'이/가': 한글로 끝나면 하나만, 숫자·영문으로 끝나면 '을(를)'처럼 둘 다 */
+  function josa(w, a, b) {
+    const t = String(w || '').trim();
+    return !/[가-힣]$/.test(t) ? `${a}(${b})` : (t.charCodeAt(t.length - 1) - 0xAC00) % 28 ? a : b;
   }
   function viewTitleSearch(q, scope) {
     const n = S.norm(q);
@@ -2289,7 +2294,9 @@
       if (box.hidden) return;
       const vh = window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight;
       const top = box.getBoundingClientRect().top;
-      box.style.maxHeight = Math.max(160, vh - top - 8) + 'px';
+      // 자판이 없을 때는 폰 하단 메뉴가 떠 있다 → 목록 끝 줄이 그 밑에 깔리지 않게 메뉴 위까지만
+      const bn = document.querySelector('.bottomnav'), bt = bn && bn.offsetHeight && !document.documentElement.classList.contains('nav-hidden') ? bn.getBoundingClientRect().top : Infinity;
+      box.style.maxHeight = Math.max(160, Math.min(vh, bt) - top - 8) + 'px';
     }
     acFits.push(fit);
     input.addEventListener('input', update);

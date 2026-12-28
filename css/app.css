@@ -523,7 +523,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   /* 2. 본문: 한 줄 머리줄(늘 위에), 단추 한 줄, 찾은 말 막대는 하단 메뉴 위에 */
   .topbar.has-rhead { display: none; }
   .rhead { display: flex; align-items: center; gap: 2px; position: sticky; top: 0; z-index: 50; min-height: 56px; padding: 0 4px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .rhead .rt { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rhead .rt { margin-left: 6px; flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .rmenu-wrap { position: relative; }
   .rmenu { position: absolute; right: 0; top: 48px; z-index: 60; min-width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px rgba(20, 38, 43, .18); display: flex; flex-direction: column; }
@@ -1216,11 +1216,13 @@ details.present > summary .pt small { margin-left: 0; }
   html.has-hitbar body { padding-bottom: 80px; }
   html.has-hitbar .findbar { bottom: 82px; }   /* '이 절에서 찾기' 칸이 이동 막대를 덮지 않게 그 위에 */
 }
-/* 폰을 가로로 눕히면(높이 480px 이하) 두 줄 머리와 편 체크칸이 화면을 다 차지하던 것 → 메뉴 줄을 접고 본문을 먼저 */
+/* 폰을 가로로 눕히면(높이 480px 이하) 두 줄 머리와 편 체크칸이 화면을 다 차지하던 것 → 편 체크칸을 접고 본문을 먼저.
+   메뉴는 한 줄로 밀어 넣으면 뒤쪽(3D 그림·저장한 절·글자 크기)이 잘려 있는 줄도 모른다 → 자리가 모자라면 둘째 줄에 모두 보인다(머리는 함께 밀려 올라간다) */
 @media (max-height: 480px) and (min-width: 701px) and (max-width: 1100px) {
-  .topbar .in { flex-wrap: nowrap; } .topbar .nav { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .topbar .in { padding-top: 6px; padding-bottom: 2px; gap: 2px 16px; } .topbar .nav { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
   .topbar .nav a, .topbar .nav button { white-space: nowrap; flex: none; }
   .topbar { position: static; } .filters { display: none; } .vchips { display: flex; } .tv-tools { gap: 6px; }
+  .page { padding-top: 12px; row-gap: 10px; } .page > .toc { padding: 2px 8px; } .article { padding-top: 14px; }   /* 낮은 화면이라 위 여백을 줄여 본문을 올린다 */
 }
 .cimg { color: var(--muted); font-size: 0.9375rem; }
 
