@@ -219,12 +219,16 @@ table.data tr.hide { display: none; }
 .eq i { font-style: italic; }
 .eq-op { padding: 0 .18em; }
 .eq-fn { font-style: normal; padding-right: .15em; }
-.eq-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .1em; font-size: .92em; }
+.eq-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .1em; font-size: .92em; line-height: 1.5; }
 .eq-num { padding: 0 .2em; border-bottom: 1px solid currentColor; }
 .eq-den { padding: 0 .2em; }
-.eq-sqrt { display: inline-flex; align-items: flex-start; }
-.eq-rad { border-top: 1px solid currentColor; padding: 0 .1em; }
-.eq-idx { font-size: .6em; margin-right: -.3em; }
+.eq-rt { position: relative; display: inline-block; padding-left: .6em; line-height: 1.3; }
+.eq-rad { display: inline-block; border-top: 1px solid currentColor; padding: 1px .12em 0; }
+.eq-rad-sign { position: absolute; left: 0; top: 0; bottom: 0; width: .6em; }
+.eq-tx { position: absolute; font-size: 0; }   /* 글자는 숨기고(복사하면 √) 선으로 그린다 */
+.eq-rad-sign svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1px; }
+.eq-rad-sign path { vector-effect: non-scaling-stroke; }
+.eq-idx { font-size: .6em; margin: 0 -.45em 0 .35em; }   /* 거듭제곱근의 차수: 앞 글자와 떼고 근호 쪽에 붙인다 */
 .eq-pile { display: inline-flex; flex-direction: column; vertical-align: middle; }
 .eq-lines { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .25em; vertical-align: top; max-width: 100%; }   /* 수식 안 줄바꿈(#): 여러 줄 계산식 */
 .eq-brace { font-size: 1.8em; vertical-align: middle; }
@@ -434,12 +438,15 @@ html.pdf-detail, html.pdf-detail body { overflow: hidden; }
 .tv-title { margin: 0; font-size: 1.75rem; }
 .tv-find { margin-left: auto; cursor: text; }
 .tv-find input { border: 0; outline: none; width: 160px; min-width: 0; background: transparent; font-size: 1rem; color: var(--ink); }
-.totop { position: fixed; right: 16px; bottom: 24px; z-index: 55; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); box-shadow: 0 4px 14px rgba(20, 38, 43, .18); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.totop { position: fixed; right: 16px; bottom: 24px; z-index: 55; width: 54px; height: 54px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: var(--primary); color: #fff; flex-direction: column; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1; box-shadow: 0 4px 14px rgba(20, 38, 43, .18); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .totop[hidden] { display: none; }
-.totop svg { width: 22px; height: 22px; }
+.totop svg { width: 20px; height: 20px; margin: -3px 0 -1px; }
+.totop:hover { background: var(--primary-dk); }
 html.pdf-modal .totop, html.pdf-detail .totop { display: none; }
 @media (max-width: 700px) {
-  .totop { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }   /* 하단 메뉴 위 */
+  /* 하단 메뉴 위. 메뉴가 숨으면 내려오고, 검색어 이동 막대·'이 절에서 찾기' 칸이 있으면 그만큼 올라간다 */
+  .totop { right: 12px; bottom: calc(var(--tb, 84px) + var(--th, 0px) + var(--tf, 0px) + env(safe-area-inset-bottom)); }
+  html.nav-hidden { --tb: 16px; } html.has-hitbar { --th: 62px; } html.has-findbar { --tf: 62px; }
   /* 본문 도구: 세 줄 → 한 줄. 아이콘 위·글자 아래, 같은 너비로 나눈다(인쇄는 폰에서 숨김) */
   .article .toolbar { gap: 6px; }
   .article .toolbar > .muted { flex-basis: 100%; margin: 0 !important; }
@@ -540,7 +547,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   .article .toolbar > .hitnav:not(.none) > span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .article .toolbar > .hitnav:not(.none) button { color: #fff; }
   html.has-hitbar body { padding-bottom: calc(146px + env(safe-area-inset-bottom)); }
-  html.has-hitbar .totop { bottom: calc(146px + env(safe-area-inset-bottom)); }
   /* 4. 넓은 표: 카드로 ('표로 보기'로 되돌림) */
   .tview { display: inline-flex; }
   .cardable:not(.as-grid) > .tblwrap, .tv-card:not(.as-grid) > .tv-wrap { display: none; }
@@ -665,7 +671,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; }
   .defcard h2 { font-size: 1.25rem; }
   .step { padding-left: 40px; }
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .facts .btn { flex: 1 1 calc(50% - 6px); justify-content: center; }
+  .facts .btn { flex: 1 1 max(calc(50% - 6px), 9rem); justify-content: center; max-width: 100%; white-space: normal; text-align: center; line-height: 1.3; padding: 6px 12px; }
 }
 .facilities .head a { display: inline-flex; align-items: center; min-height: 44px; }   /* 누르기 쉬운 높이 */
 @media (max-width: 700px) { .flow-page .biz { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; } .flow-page .biz::-webkit-scrollbar { display: none; } .flow-page .biz button { flex: none; padding: 0 14px; } }   /* 사업 4개를 한 줄로(옆으로 밀기) */
@@ -747,7 +753,6 @@ details.present > summary { min-height: 40px; }
 .article .toolbar > .muted { white-space: nowrap; }
 @media (max-width: 700px) { .tmore { display: none !important; } }
 /* 8. 소소한 것: 폰 '위로' 단추를 작게(카드 글을 덜 가리게) */
-@media (max-width: 700px) { .totop { width: 44px; height: 44px; opacity: .92; } .totop svg { width: 20px; height: 20px; } }
 .page.with-pdf .article .toolbar > .muted { display: none; }   /* 원문 창이 쪽 번호를 보여 주므로 본문 쪽 '원문 p.79~'는 접어 한 줄 유지 */
 .noresult { padding: 20px 22px; }
 @media (max-width: 700px) { .noresult { padding: 16px; } .noresult .big { font-size: 1.0625rem; } }
@@ -896,9 +901,8 @@ footer.src { background: var(--bg); border-top-color: var(--line); }
   html.nav-hidden .bottomnav { transform: translateY(calc(100% + 18px + env(safe-area-inset-bottom))); opacity: 0; pointer-events: none; }
   /* 탭 위에 떠 있던 것들은 탭이 비킨 만큼 내려온다 */
   .totop, .findbar, #toast, .article .toolbar > .hitnav:not(.none) { transition: bottom .28s ease; }
-  html.nav-hidden .totop, html.nav-hidden .findbar, html.nav-hidden .article .toolbar > .hitnav:not(.none) { bottom: calc(16px + env(safe-area-inset-bottom)); }
+  html.nav-hidden .findbar, html.nav-hidden .article .toolbar > .hitnav:not(.none) { bottom: calc(16px + env(safe-area-inset-bottom)); }
   html.nav-hidden #toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
-  html.nav-hidden.has-hitbar .totop { bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .bottomnav, .totop, .findbar, #toast, .article .toolbar > .hitnav { transition: none !important; } }
 /* 19차: 업무 흐름의 초록(흐름도·산출물)을 공사 색으로 — 화면에 강조색이 셋(청·주황·초록)이던 것을 둘로 */
@@ -987,7 +991,6 @@ footer.src { background: var(--bg); border-top-color: var(--line); }
 .hero .band, .hero .in2 { width: 100%; align-self: stretch; }   /* 넓은 화면에서 검색칸이 가운데로 좁게 몰리지 않게 */
 /* 20차 검토 반영 */
 .hero .sbox:focus-within { box-shadow: 0 0 0 3px var(--primary), var(--shadow-float); }   /* 첫 화면 검색칸 키보드 초점이 또렷하게 */
-html.has-findbar .totop { display: none; }   /* 찾기 칸이 '위로' 단추를 덮지 않게 */
 .titlehit .t { padding-right: 5rem; }   /* '제목 일치' 표시 자리 — 글자 크기를 키워도 겹치지 않게 rem으로 */
 @media (max-width: 700px) { .titlehit .t { padding-right: 4.6rem; } }
 .titlehit:not(:has(.t)) .k { position: static; }   /* 제목 줄이 없는 카드(질문 찾기)는 표시를 제자리에 */
@@ -1203,7 +1206,7 @@ details.present > summary .pt small { margin-left: 4px; white-space: nowrap; }
 .tobody { margin: 0; } .tobody a, .resume a { display: inline-flex; align-items: center; min-height: 44px; }
 .resume { margin: 0; }
 /* 시설 카드: 관리 지사 전화는 누르기 쉬운 단추로 */
-.fcall { margin: 0; } .fcall .btn { font-variant-numeric: tabular-nums; }
+.fcall { margin: 0; } .fcall .btn { font-variant-numeric: tabular-nums; max-width: 100%; white-space: normal; line-height: 1.35; padding: 6px 16px; } .nw { white-space: nowrap; }
 /* 시설 현황 둘째 줄이 몇 px 들여지던 것 */
 details.present > summary .pt small { margin-left: 0; }
 /* 찾은 말 이동 막대: 넓은 화면도 화면 아래에 떠 있게(긴 절에서 맨 위까지 올라가야 누를 수 있던 것) */
@@ -1397,3 +1400,10 @@ details.present > summary .pt small { margin-left: 0; }
 .children a > .num, .children a > .muted { flex: none; }
 @media (max-width: 400px) { dd:has(> .eq) { overflow-x: auto; } }
 @media (min-width: 1101px) { .topbar .searchbar { flex-basis: 340px; } .topbar .nav { gap: 0; } .topbar .nav a { padding: 0 7px; } }   /* 메뉴가 하나 늘어도 검색칸과 한 줄에 */
+/* 33차: 인쇄 — 제목 줄만 쪽 끝에 남지 않게, 찾기 칸은 종이에 찍지 않게 */
+@media print {
+  .content .sub, .content .sub2, .content h2, .content h3, .content .tblhead { break-after: avoid; }
+  .terms-page .tfind, .terms-page .chips { display: none !important; }
+}
+/* 33차: 차례를 지금 보는 절까지 내려 두므로, 편 고르기 칸은 위에 붙어 있게(컴퓨터의 왼쪽 차례) */
+@media (min-width: 1101px) { .page > .toc { scroll-padding-top: 60px; } .page > .toc select { position: sticky; top: 0; z-index: 1; box-shadow: 0 -12px 0 var(--surface), 0 8px 0 var(--surface); } }

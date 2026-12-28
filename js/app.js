@@ -591,11 +591,11 @@
     const next = volOf(s).sections.slice(s.order + 1).find((x) => x.pdf);
     return [p0, Math.max(p0, hi != null ? pb[hi] : next ? next.pdf : p0)];
   }
-  // 맨 위로: 긴 절을 폰에서 한참 내려 읽은 뒤 목차·도구로 돌아가기 쉽게 (화면 두 장 넘게 내려가면 나타난다)
+  // 맨 위로: 긴 절을 폰에서 한참 내려 읽은 뒤 목차·도구로 돌아가기 쉽게 (화면 한 장만큼 내려가면 나타난다 — 두 장이던 때는 단추가 없는 줄 알았다는 말이 있었다)
   const topBtn = document.createElement('button');
   topBtn.type = 'button'; topBtn.className = 'totop'; topBtn.hidden = true;
   topBtn.setAttribute('aria-label', '맨 위로'); topBtn.title = '맨 위로';
-  topBtn.innerHTML = I.up;
+  topBtn.innerHTML = `${I.up}<span>맨 위</span>`;
   topBtn.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const h = app.querySelector('h1:not(.sr)'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -604,7 +604,7 @@
   let topTick = 0;
   window.addEventListener('scroll', () => {
     if (topTick) return;
-    topTick = requestAnimationFrame(() => { topTick = 0; topBtn.hidden = window.scrollY < window.innerHeight * 2; });
+    topTick = requestAnimationFrame(() => { topTick = 0; topBtn.hidden = window.scrollY < window.innerHeight; });
   }, { passive: true });
 
   // 본문을 내려 읽으면 원문 창도 그 쪽으로 따라간다. 원문 창을 직접 넘기거나 굴리면 잠시(4초) 따라가지 않는다.
@@ -1131,7 +1131,8 @@
     return /^\S(\s+\S){2,}$/.test(s) ? t.replace(/\s+/g, '') : t;
   };
   function renderTable(b, alts, extraAttrs) {
-    const hl = (t) => { t = tidyCell(t); return alts && alts.length ? S.highlight(t, alts) : esc(t); };
+    const nb = (t) => t.replace(/(^|\n)([ \t]*[-◦○ㅇ•·ㆍ․∙▪□◇△※*①-⑮])(?:[ \t]+(?=\S)|(?=[가-힣]))/g, '$1$2\u00a0');   // 글머리표와 첫 낱말은 붙여 둔다 — 좁은 칸에서 '◦'만 한 줄을 차지하지 않게
+    const hl = (t) => { t = nb(tidyCell(t)); return alts && alts.length ? S.highlight(t, alts) : esc(t); };
     // 셀 안 수식은 runs로 그린다 (수식 없는 셀은 글 그대로)
     const cellHtml = (c) => (c.runs ? c.runs.map((r) => runHtml(r, hl)).join('') : c.img && !c.text ? '<span class="cimg">(그림)</span>' : hl(c.text));   // 그림만 든 칸은 빈칸으로 보이지 않게
     const rows = [];
@@ -1148,7 +1149,7 @@
      같은 편에서 그 번호의 제목이 한 절에만 있을 때만 잇는다(번호가 겹치면 엉뚱한 곳으로 가지 않게 글 그대로) */
   // 원문 표기는 [표 4.3.6]·[표 4-3-6]·<표 4.3.6>·〔그림 5.7.1〕·[표 2.9-ⓐ]가 섞여 있다 (이미 이스케이프된 글이라 <는 &lt;)
   const REF_RE = /(?:\[|〔|&lt;)\s*(표|그림)\s*(\d+(?:[.-]\d+)*(?:-[ⓐ-ⓩ])?)\.?\s*(?:\]|〕|&gt;)/g;
-  const REF_CAP = /^\s*\[\s*(표|그림)\s*(\d+(?:\.\d+)*(?:-[\dⓐ-ⓩ]+)?)\s*\]/;
+  const REF_CAP = /^\s*\[\s*(표|그림)\.?\s*(\d+(?:\.\d+)*(?:-[\dⓐ-ⓩ]+)?)\s*\]/;
   const REF_SENT = /^\s*\[[^\]]+\]\s*(은|는|와|과|에서|에|의|를|을|및|이|가|로|으로|참조)(\s|,|$)/;
   let refMap = null;
   const refNs = (s) => s.vol + (/-app-/.test(s.id) ? 'a' : '');   // 제4편 부록(설계 사례)은 번호를 따로 매긴다
@@ -1157,7 +1158,8 @@
     refMap = new Map();
     for (const v of D.vols) for (const s of v.sections) s.blocks.forEach((b, bi) => {
       // 제목 문단만 목적지로 — '[표 3.7.1]은 이상과 같은 …'처럼 표 번호로 시작하는 본문 문장은 빼고
-      const c = b.t === 'table' ? b.caption : b.t === 'p' && b.text.length < 80 && !REF_SENT.test(b.text) ? b.text : '';
+      // 제목이 그림 조각에 붙어 있는 것([그림 4.4.1] 등)도 목적지다
+      const c = b.t === 'table' ? b.caption : b.t === 'fig' ? (b.caption || '').trim() : b.t === 'p' && b.text.length < 80 && !REF_SENT.test(b.text) ? b.text : '';
       const m = c && c.match(REF_CAP);
       if (!m) return;
       const k = `${refNs(s)}|${m[1]} ${m[2]}`, list = refMap.get(k) || refMap.set(k, []).get(k);
@@ -1189,10 +1191,36 @@
     const c = get(refNs(s), `${s.chapter}.${num}`).filter((x) => x.ch === s.chapter);
     return c.find((x) => x.id === s.id) || one(c);
   }
-  /* 「7.4.3 파고」처럼 절 번호와 제목으로 가리키는 곳 → 그 절. 원문 번호가 틀린 곳이 있어 제목 앞 글자까지 맞을 때만 */
-  // 다른 편을 가리키면('「제5편 수문편 제3장 수문조사 3.2.2 기상자료」') 그 편의 절로
-  const SREF_RE = /([「『])\s*(?:제\s*(\d)\s*편[^」』\d<]{0,20}?(?:제\s*\d+\s*장[^」』\d<]{0,20}?)?)?(\d+(?:\.\d+)+)\s*([^」』<]{0,40})([」』])/g;
-  const sameHead = (a, b) => { a = a.replace(/\s/g, ''); b = b.replace(/\s/g, ''); return !a || a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3)); };
+  /* 「제5편 수문편 제7장 홍수유출량 산정」·「7.4.3 파고」처럼 편·장·절로 가리키는 곳 → 그 절(없으면 장, 편).
+     원문에 번호가 틀린 곳이 있어 제목까지 맞을 때만 잇는다. '「제2편 농어촌용수편 …」'처럼 편 번호와 이름이 다르면 이름을 따른다 */
+  const BREF_RE = /([「『“])([^」』”<]{2,90})([」』”])/g;
+  const BREF_PART = /^\s*(?:제\s*(\d)\s*편\s*([^제\d,]{0,14}))?\s*(?:제\s*(\d+)\s*장\s*(\D{0,30}))?\s*(?:(\d+(?:\.\d+)+)\s*(.*))?$/;
+  const VOL_WORDS = [[1, /농어촌용수/], [2, /배수개선/], [3, /경지정리/], [4, /간척/], [5, /수문/], [6, /품셈|적산/], [7, /설계도서|부록/]];
+  const sameHead = (a, b) => {
+    a = a.replace(/[\s·․‧,()]/g, ''); b = b.replace(/[\s·․‧,()]/g, '');
+    if (!a || /^[~～∼-]/.test(a)) return true;   // '4.7.4～4.7.5'는 앞 번호로
+    const n = Math.min(3, a.length, b.length);
+    return a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3)) || a.includes(b) || b.includes(a) || (n === 3 && a.slice(-3) === b.slice(-3));
+  };
+  function partRef(s, part, vol0) {
+    const m = BREF_PART.exec(part);
+    if (!m || !(m[1] || m[3] || m[5])) return null;
+    const [, vn, vname, cn, ctitle, num, stitle] = m;
+    const named = vname && VOL_WORDS.find(([, re]) => re.test(vname.replace(/\s/g, '')));
+    const vols = [...new Set([+vn || vol0 || s.vol, named && named[0]].filter(Boolean))];
+    const vol = (vn && +vn) || vol0;
+    for (const v of vols) if (num) {
+      const t = idx.byId.get(`${v}-${num}`);
+      if (t && (stitle.trim() || vn || cn) && sameHead(stitle, t.title)) return { v: vol, id: t.id };
+      if (t && !stitle.trim() && !vn && !cn && !part.trim().includes(' ')) return { v: vol, id: t.id };
+    }
+    if (cn) for (const v of vols) {
+      const t = chapterSection(v, +cn), ct = ctitle.trim().replace(/편$/, '');
+      if (t && (ct ? sameHead(ct, t.title) : vn && num)) return { v: vol, id: t.id };
+    }
+    if (vn && !cn && !num && named) return { v: named[0], href: `#/toc?v=${named[0]}` };
+    return null;
+  }
   function linkRefs(html, s, bi) {
     if (/\[|〔|&lt;\s*[표그]/.test(html)) {
       html = html.replace(REF_RE, (all, kind, num, at, src) => {
@@ -1201,11 +1229,28 @@
         return `<a class="xref" href="#/s/${t.id}?at=${t.bi}">${all}</a>`;
       });
     }
-    if (/[「『]\s*(\d|제\s*\d\s*편)/.test(html) && !/-app-/.test(s.id)) {
-      html = html.replace(SREF_RE, (all, o, vn, num, ttl, c) => {
-        const t = idx.byId.get(`${vn || s.vol}-${num}`);
-        if (!t || t.id === s.id || !sameHead(ttl.replace(/^의\s*/, ''), t.title)) return all;
-        return `${o}<a class="xref" href="#/s/${t.id}">${all.slice(1, -1)}</a>${c}`;
+    // '표 5.4.7 참조'처럼 괄호 없이 적은 것은 이 절 안에 그 표·그림이 있을 때만
+    if (/(표|그림)\s?\d+\.\d+\.\d+/.test(html)) {
+      html = html.replace(/(<a [\s\S]*?<\/a>)|(^|[\s(>,은는이가의을를])((표|그림)\s?(\d+\.\d+\.\d+))(?![\d.～~])/g, (all, a, pre, txt, kind, num) => {
+        const t = !a && num && refTo(s, bi, kind, num, '');
+        return t && t.id === s.id && t.bi !== bi ? `${pre}<a class="xref" href="#/s/${t.id}?at=${t.bi}">${txt}</a>` : all;
+      });
+    }
+    if (/[「『“][^」』”]*(\d+\.\d|제\s*\d+\s*[편장])/.test(html) && !/-app-/.test(s.id)) {
+      html = html.replace(BREF_RE, (all, o, body, c) => {
+        let vol = 0, any = false;
+        // 「제2장 예정지 조사, 제3장 현장조사」·「3.8.2 수준측량, 3.8.3 종․횡단 측량」은 하나씩
+        const parts = body.split(/(,\s*(?=제\s*\d|\d+\.\d))/).map((x, i) => {
+          if (i % 2) return x;
+          const t = partRef(s, x, vol);
+          if (!t) return x;
+          if (t.v) vol = t.v;
+          if (t.id === s.id) return x;
+          any = true;
+          const [, a0, a1, a2] = /^(\s*)([\s\S]*?)(\s*)$/.exec(x);
+          return `${a0}<a class="xref" href="${t.href || `#/s/${t.id}`}">${a1}</a>${a2}`;
+        });
+        return any ? o + parts.join('') + c : all;
       });
     }
     return html;
@@ -1316,6 +1361,7 @@
         if (next && next.t === 'table' && next.caption && next.caption.trim() === b.text.trim()) return; // 표 제목은 표와 함께
         if (inline) { const texts = [...(orphan.texts[bi] || []), ...figWords(s, bi)]; out.push(figCard(s, bi, b.text, figTexts(texts, hit(texts), hl), hl)); return; }
         const t = b.text;
+        if (/^\s*[.,]\s*$/.test(t)) return;   // 앞 글에서 떨어져 나온 마침표·쉼표 하나뿐인 줄(5곳)
         let cls = '';
         if (/^(\d+\)|\(\d+\)|[가-하]\)|\([가-하]\)|[①-⑳]|[○ㅇ•·-]\s)/.test(t)) cls = 'item';
         if (/^([가-하]|\d+)\.\s/.test(t) && t.length < 60) cls = 'sub';
@@ -1324,7 +1370,7 @@
       } else if (b.t === 'table') {
         if (b.rows * b.cols <= 1 && !b.caption) {
           const c = b.cells[0];   // 한 칸짜리 표 = 원문의 글상자. 수식·첨자가 있으면 runs로 그린다(수식 문법이 그대로 보이지 않게)
-          if (c && c.text.trim()) out.push(`<div class="note" data-bi="${bi}">${c.runs ? c.runs.map((r) => runHtml(r, hl)).join('') : hl(c.text)}</div>`);
+          if (c && c.text.trim()) out.push(`<div class="note" data-bi="${bi}">${linkRefs(c.runs ? c.runs.map((r) => runHtml(r, hl)).join('') : hl(c.text), s, bi)}</div>`);
           return;
         }
         if (tableIsFigure(b)) {
@@ -1880,7 +1926,7 @@
         </summary>
         <div class="fbody">
           ${specs ? `<dl class="spec">${specs}</dl>` : ''}
-          ${r[8] || r[9] ? `<p class="fcall">${r[9] ? `<a class="btn" href="tel:${esc(r[9].replace(/[^\d]/g, ''))}">${I.phone}${r[8] ? esc(r[8]) + '지사 ' : ''}${esc(r[9])}</a>` : `<span class="muted">관리: ${esc(r[8])}지사</span>`}</p>` : ''}
+          ${r[8] || r[9] ? `<p class="fcall">${r[9] ? `<a class="btn" href="tel:${esc(r[9].replace(/[^\d]/g, ''))}">${I.phone}<span>${r[8] ? esc(r[8]) + '지사 ' : ''}<span class="nw">${esc(r[9])}</span></span></a>` : `<span class="muted">관리: ${esc(r[8])}지사</span>`}</p>` : ''}
           <div class="facts">${g.map(([id, label]) => `<a class="btn outline" href="#/s/${id}">설계 기준: ${esc(label)}</a>`).join('')}${bizOf(r) != null ? `<a class="btn" href="#/flow?b=${bizOf(r)}">업무 흐름에서 보기</a>` : ''}<a class="btn" href="https://rawris.ekr.or.kr/selectFacList.do" target="_blank" rel="noopener" title="RAWRIS 시설 검색에서 시설명으로 찾아보세요">RAWRIS ↗</a></div>
           <p class="muted" style="margin:0;font-size:.875rem">표준코드 ${esc(r[0])} · 자료 기준 ${esc(F.dates[type.key] || '')}</p>
         </div></details></li>`;
@@ -2085,6 +2131,8 @@
     } : null;
     lastSearchKey = searchKey;
     lastPage = parseInt(params.get('page'), 10) || 1;
+    const tocWas = app.querySelector('.page > .toc');
+    const tocTop = tocWas ? tocWas.scrollTop : 0;
     app.innerHTML = html;
     if (keep && keep.filt) { const d = app.querySelector('.filters details'); if (d) d.open = true; }
     window.scrollTo(0, keep ? keep.y : 0);
@@ -2109,6 +2157,13 @@
     rendered = true;
     setupHits();
     markWide();
+    // 왼쪽 차례(컴퓨터)를 지금 보는 절까지 내려 둔다. 보던 차례에서 골라 온 경우처럼 이미 보이면 그 자리 그대로
+    const toc = app.querySelector('.page > .toc'), tocCur = toc && toc.querySelector('a[aria-current="page"]');
+    if (tocCur && toc.scrollHeight > toc.clientHeight) {
+      toc.scrollTop = tocTop;
+      const y = tocCur.getBoundingClientRect().top - toc.getBoundingClientRect().top;
+      if (y < 60 || y > toc.clientHeight - 60) toc.scrollTop += y - toc.clientHeight * 0.4;
+    }
     const chip = app.querySelector('.chips [aria-current]');   // 고른 편 칩이 옆으로 밀려 안 보이지 않게
     if (chip) { const bar = chip.parentElement; bar.scrollLeft += chip.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - chip.offsetWidth) / 2; }
     if (parts[0] === 's' || parts[0] === 't') {
