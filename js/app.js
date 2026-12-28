@@ -421,11 +421,11 @@
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
   /* 3D로 보기(js/model3d.js — 처음 누를 때 받는다): 원문 단면을 입체로 돌려 보고, 부위를 누르면 설명과 관련 절 */
-  const HAS_3D = new Set(['4-4.4.1/5']);
+  const HAS_3D = new Set(['4-4.4.1/5', '4-5.6.1/2']);
   let m3Loading = null;
   function load3d() {
     if (window.KRC_3D) return Promise.resolve();
-    if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js?v=f996325384'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
+    if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js?v=34c8a88369'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
     return m3Loading;
   }
   function openModel(key, cap, from) {
