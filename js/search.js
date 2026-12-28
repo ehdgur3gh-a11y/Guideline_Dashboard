@@ -69,6 +69,9 @@
     '워터햄머': ['수격'], '워터해머': ['수격'], '수충격': ['수격'], '피뢰침': ['낙뢰'], '모터': ['전동기', '원동기', '소요동력'], '흡수정': ['흡입수조'], '흡입정': ['흡입수조'], '콘관': ['흄관', '콘크리트관'],
     '농로': ['농도'], '물고기길': ['어도'], '전봇대': ['전주'], '전신주': ['전주'], '겉흙': ['표토'], '모내기': ['이앙'], '트랙터': ['농기계'], '필지': ['경구'], '밀물': ['조석'], '썰물': ['조석'], '갯벌': ['간석지'],
     '토량변화율': ['체적의변화율', '체적환산계수'], '토량환산계수': ['체적환산계수'], '암거배수': ['속도랑배수'], '바닥높이': ['바닥표고'], '백호': ['굴삭기'], '백호우': ['굴삭기'], '포크레인': ['굴삭기'], '굴착기': ['굴삭기'],
+    '내용연수': ['내구연한'], '내구연수': ['내구연한'], '수리계산서': ['수리계산'], '구조계산서': ['구조계산'], '예정공정표': ['공정계획'], '공정표': ['공정계획'],
+    '매설깊이': ['피복토의두께', '토피두께'], '매설심도': ['피복토의두께', '토피두께'], '이음길이': ['이음및정착길이'], '겹이음': ['이음및정착길이'], '비용편익비': ['b/c'], '비용편익': ['b/c'],
+    '토질주상도': ['지질주상도'], '토지보상': ['용지보상', '용지매수'], '유지관리도로': ['관리용도로'], '제잡비': ['제경비', '간접공사비'],
     '캐드': ['cad'], '스케일': ['축척'], '색깔': ['색상'], '글자': ['문자'], '글씨': ['문자'],
   });
   // 여러 낱말로 된 표현 → 원문 용어 (질문을 띄어쓰기 없이 비교). 예: '펌프 용량' → 양수량
@@ -105,6 +108,12 @@
   // 위·아래첨자 숫자(m³, L₁)는 보통 숫자로 비교한다 — 'm3'로 찾아도 'm³'가 걸리게 (글자 수는 그대로)
   const SCRIPT_CH = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
   const norm = (s) => (s || '').replace(/률/g, '율').toLowerCase().replace(/\s+/g, '').replace(/[⁰¹²³⁴-⁹⁺⁻₀-₉]/g, (c) => SCRIPT_CH[c]);
+  // 두 글자 낱말은 띄어 쓴 앞뒤 낱말의 끝·처음에 걸리기 쉽다('자연 수위'의 연수, '하여 유수'의 여유) — 두 글자 넘는 낱말 뒤의 빈칸을 남긴 글에서 찾는다
+  // ('여 유 고'처럼 한 자씩 띄운 말과, 줄이 바뀌며 갈라진 말은 그대로 이어서 본다)
+  const TWO = /^[가-힣]{2}$/;
+  const normSep = (s) => norm((s || '').replace(/([가-힣]{2})[^\S\n]+(?=[가-힣])/g, '$1\u0002'));
+  /** 글에 낱말이 있는가 (표 제목 등 낱개 글용) */
+  const hasWord = (text, a) => (TWO.test(a) ? normSep(text) : norm(text)).includes(a);
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // 글자 하나의 정규식: 숫자는 위·아래첨자 꼴도 ('m3' → m[3³₃]) — 찾기는 norm으로 맞추므로 강조도 같은 규칙이어야 한다
   const SCRIPT_OF = {};
@@ -195,6 +204,10 @@
     return n;
   }
 
+  const bodyFor = (s, a) => (TWO.test(a) ? s.sepBody : s.normBody);
+  /** 강조할 자리인가: 두 글자 낱말이 띄어 쓴 두 낱말에 걸쳐 있으면 아니다(normSep과 같은 규칙) */
+  const spans = (text, m) => /^[가-힣][^\S\n]+[가-힣]$/.test(m[0]) && /[가-힣]/.test(text[m.index - 1] || '');
+
   class Index {
     /** figWords: 그림 속 이름("절/블록" → [이름…], data/figs.js) — 글로 뽑히지 않는 구조 그림의 부위 이름으로도 그 절을 찾게 */
     constructor(data, figWords) {
@@ -222,6 +235,8 @@
           });
           s.normTitle = norm(s.title);
           s.normParas = s.paras.map((p) => norm(p[0]));
+          s.sepParas = s.paras.map((p) => normSep(p[0]));
+          s.sepBody = s.sepParas.filter((_, i) => s.paras[i][2] !== 'figword').join('\u0001');
           s.normBody = s.normParas.filter((_, i) => s.paras[i][2] !== 'figword').join('\u0001');   // 그림 속 이름은 낱말 빈도(순위)에 넣지 않는다
           s.normFig = s.normParas.filter((_, i) => s.paras[i][2] === 'figword').join('\u0001');
           lenSum += s.normBody.length;
@@ -298,7 +313,7 @@
       const key = alts.join('|');
       if (this.dfCache.has(key)) return this.dfCache.get(key);
       let n = 0;
-      for (const s of this.sections) if (alts.some((a) => s.normTitle.includes(a) || s.normBody.includes(a))) n++;
+      for (const s of this.sections) if (alts.some((a) => s.normTitle.includes(a) || bodyFor(s, a).includes(a))) n++;
       if (!n) for (const s of this.sections) if (s.normFig && alts.some((a) => s.normFig.includes(a))) n++;   // 본문에는 없고 그림 속에만 있는 이름
       this.dfCache.set(key, n);
       return n;
@@ -404,7 +419,8 @@
         const dfOrig = variants.length > 1 ? this.df([norm(variants[0])]) : 0;
         const dfStrip = this.df([norm(variants[variants.length - 1])]);
         const term = variants.length > 1 && dfOrig >= dfStrip * 0.8 ? variants[0] : variants[variants.length - 1];
-        return { ...g, term, nalts: alts, df, idf, chapters };
+        const swapped = df > 0 && g.synonym.length > 0 && this.df(variants.map(norm)) === 0;   // 친 말은 원문에 없고 별칭·동의어로만 찾은 것
+        return { ...g, term, nalts: alts, df, idf, chapters, swapped };
       });
       const missing = all.filter((g) => !g.df).map((g) => g.term);   // 원문에 없는 말
       const G = all.filter((g) => g.df > 0);
@@ -424,7 +440,7 @@
         for (const g of G) {
           const inTitle = !bodyOnly && g.nalts.some((a) => s.normTitle.includes(a));
           const inPath = !bodyOnly && g.nalts.some((a) => s.normPath.includes(a));
-          const tf = g.nalts.reduce((m, a) => Math.max(m, countIn(s.normBody, a)), 0) || (s.normFig && g.nalts.some((a) => s.normFig.includes(a)) ? 1 : 0);
+          const tf = g.nalts.reduce((m, a) => Math.max(m, countIn(bodyFor(s, a), a)), 0) || (s.normFig && g.nalts.some((a) => s.normFig.includes(a)) ? 1 : 0);
           titleAll = titleAll && inTitle;
           if (!tf && !inTitle) {   // 장·절 경로에 있는 말도 맞은 것으로 친다(제4장 방조제 › '제체의 침하')
             if (inPath) { matchedIdf += g.idf; score += g.idf * 0.6; }
@@ -436,10 +452,10 @@
           const tfn = tf ? (tf * (k1 + 1)) / (tf + k1 * (1 - b + (b * s.normBody.length) / this.avgLen)) : 0;
           score += g.idf * (tfn + (inTitle ? 2.2 : 0) + (inPath ? 0.6 : 0));
           if (g.chapters.has(s.chapterId)) score += 1.2;
-          s.normParas.forEach((np, i) => { if (g.nalts.some((a) => np.includes(a))) paraScore.set(i, (paraScore.get(i) || 0) + g.idf); });
+          s.normParas.forEach((np, i) => { if (g.nalts.some((a) => (TWO.test(a) ? s.sepParas[i] : np).includes(a))) paraScore.set(i, (paraScore.get(i) || 0) + g.idf); });
         }
         if (!matched || (needInformative && !informativeHit)) continue;
-        if (wantTable) for (const g of G) if (s.paras.some((p, i) => p[2] === 'cap' && g.nalts.some((a) => s.normParas[i].includes(a)))) score += g.idf * 1.5;
+        if (wantTable) for (const g of G) if (s.paras.some((p, i) => p[2] === 'cap' && g.nalts.some((a) => (TWO.test(a) ? s.sepParas : s.normParas)[i].includes(a)))) score += g.idf * 1.5;
         // 키워드를 많이 덮을수록 가산 (드문 키워드 비중 기준)
         score *= 0.3 + 0.7 * (matchedIdf / maxIdf);   // 평가 세트로 비교해 고른 값 (0.5/0.5·거듭제곱보다 좋음)
         // 참고문헌·부록(설계 사례 보고서)은 본문 기준보다 뒤에
@@ -456,7 +472,7 @@
       hits.sort((x, y) => y.score - x.score || x.s.vol - y.s.vol || x.s.order - y.s.order);
       titleHits.sort((x, y) => hits.findIndex((h) => h.s === x) - hits.findIndex((h) => h.s === y));
       return {
-        missing, fixed, terms: G.map((g) => g.term), isQuestion: pq.isQuestion,
+        missing, fixed, swapped: G.filter((g) => g.swapped).map((g) => [g.term, g.synonym.filter((w) => this.df([norm(w)]) > 0)]), terms: G.map((g) => g.term), isQuestion: pq.isQuestion,
         synonyms: [...new Set(G.flatMap((g) => g.synonym))],
         titleHits: titleHits.slice(0, 3), hits, counts, paraCounts, total,
         alts: G.flatMap((g) => g.alts),
@@ -480,7 +496,12 @@
   /** 검색어 주변만 잘라내기 */
   function cut(text, alts, radius = 70) {
     let pos = -1;
-    for (const a of alts) { const m = looseRe(a).exec(text); if (m && (pos < 0 || m.index < pos)) pos = m.index; }
+    for (const a of alts) {
+      const re = looseRe(a);
+      let m = re.exec(text);
+      while (m && m[0] && spans(text, m)) { re.lastIndex = m.index + 1; m = re.exec(text); }
+      if (m && (pos < 0 || m.index < pos)) pos = m.index;
+    }
     if (pos < 0 || text.length <= radius * 2) return text.length > radius * 2 ? text.slice(0, radius * 2) + '…' : text;
     const start = Math.max(0, pos - radius);
     return (start > 0 ? '…' : '') + text.slice(start, pos + radius) + (pos + radius < text.length ? '…' : '');
@@ -498,6 +519,7 @@
     let out = '', last = 0, m;
     while ((m = re.exec(text))) {
       if (!m[0]) { re.lastIndex++; continue; }
+      if (spans(text, m)) { re.lastIndex = m.index + 1; continue; }
       out += escapeHtml(text.slice(last, m.index)) + `<mark>${escapeHtml(m[0])}</mark>`;
       last = m.index + m[0].length;
     }
@@ -519,5 +541,5 @@
     }).join('').replace(/ {2,}/g, ' ').trim();
   }
 
-  global.KRCSearch = { Index, plainText, parseQuery, norm, highlight, escapeHtml, SYNONYMS, PHRASES, FACILITY };
+  global.KRCSearch = { Index, plainText, parseQuery, norm, hasWord, highlight, escapeHtml, SYNONYMS, PHRASES, FACILITY };
 })(typeof window !== 'undefined' ? window : globalThis);
