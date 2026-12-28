@@ -34,9 +34,10 @@ for (const w of ['여유', '해일', '지수']) assert.strictEqual(cross(w).leng
 assert(idx.search('여유').hits.length < 70 && idx.search('해일').hits.length < 12, '띄어 쓴 두 낱말에 걸리지 않음');
 assert(!KRCSearch.highlight('고려하여 유수를', ['여유']).includes('<mark>') && KRCSearch.highlight('여 유 고', ['여유고']).includes('<mark>'), '강조도 같은 규칙');
 // 원문에 없는 현장 말은 원문 용어로 찾고, 바꿔 찾았다고 알린다
-for (const [w, o] of [['내용연수', '내구연한'], ['수리계산서', '수리계산'], ['예정공정표', '공정계획'], ['토지보상', '용지보상']]) {
+for (const [w, o] of [['내용연수', '내구연한'], ['수리계산서', '수리계산'], ['예정공정표', '공정계획'], ['토지보상', '용지보상'], ['역사이펀', '잠관'], ['단가산출서', '단가산출'], ['블래니', 'blaney']]) {
   const r = idx.search(w);
   assert(r.hits.length && r.swapped.some((x) => x[0] === w && x[1].includes(o)), w + ' → ' + o);
 }
+for (const [w, id] of [['단위도', '5-7.3.1'], ['전동기 출력 계산', '1-5.4.9'], ['선의 종류', '7-2.9'], ['블래니 크리들', '5-5.1.3']]) assert.strictEqual(idx.search(w).hits[0].s.id, id, w);
 assert.deepStrictEqual(idx.search('물넘이').swapped, [], '원문에 있는 말은 바꿔 찾았다고 하지 않는다');
 console.log('OK');
