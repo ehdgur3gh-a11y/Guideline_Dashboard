@@ -43,6 +43,11 @@ for (const v of D.vols) for (const s of v.sections) for (const b of s.blocks) {
 // 6) 검토에서 되살린 내용: 제3편 4.9.4 배수로 절, 제7편 2.8 각주
 assert(sec('3-4.9.4') && sec('3-4.9.4').title === '배수로', '3-4.9.4');
 assert(para('7-2.8', 'KS A 0110'), '각주');
+// 7) 장·참고문헌·부록 표지 글이 그림으로 섞이지 않는다, 수식 빈칸 기호(`)만 남은 칸이 없다 (검토 30차)
+for (const v of D.vols) for (const s of v.sections) for (const b of s.blocks) {
+  if (b.t === 'fig' && b.caption) assert(!/^(참고문헌|부록)$/.test(b.caption.replace(/\s/g, '')) && !/^\s*제\s*\d+\s*장\s*\n/.test(b.caption), '표지 글: ' + s.id);
+  if (b.t === 'table') assert(!b.cells.some((c) => c.text.trim() === '`'), '빈칸 기호: ' + s.id);
+}
 console.log('첨자 run', runs, '개 · 절', D.vols.reduce((n, v) => n + v.sections.length, 0), '개');
 console.log('OK');
 

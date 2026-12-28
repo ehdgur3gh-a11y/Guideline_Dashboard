@@ -496,6 +496,14 @@
     }
     return s.pdf;
   }
+  /** 블록 a부터 b 앞까지가 놓인 원문 쪽의 범위 [앞, 뒤] — 앞뒤로 쪽을 아는 가장 가까운 블록 사이 */
+  function pageSpan(s, a, b) {
+    const pb = s.pdf_blocks || {}, ks = Object.keys(pb).map(Number).sort((x, y) => x - y);
+    const lo = ks.filter((k) => k < a).pop(), hi = ks.find((k) => k >= b);
+    const p0 = lo != null ? pb[lo] : s.pdf;
+    const next = volOf(s).sections.slice(s.order + 1).find((x) => x.pdf);
+    return [p0, Math.max(p0, hi != null ? pb[hi] : next ? next.pdf : p0)];
+  }
   // 맨 위로: 긴 절을 폰에서 한참 내려 읽은 뒤 목차·도구로 돌아가기 쉽게 (화면 두 장 넘게 내려가면 나타난다)
   const topBtn = document.createElement('button');
   topBtn.type = 'button'; topBtn.className = 'totop'; topBtn.hidden = true;
@@ -626,8 +634,7 @@
       if (b.t !== 'table' || !b.caption || /^\s*\[그림/.test(b.caption)) return;   // 표로 그린 그림('[그림 …] 흐름도')은 표 모음에서 뺀다
       let score = 0, base = 0, informative = false;
       if (groups.length) {
-        const nc = S.norm(b.caption);
-        for (const g of groups) if (g.nalts.some((a) => nc.includes(a))) { score += g.idf; if (!phrase.has(g)) base += g.idf; informative = informative || g.informative; }
+        for (const g of groups) if (g.nalts.some((a) => S.hasWord(b.caption, a))) { score += g.idf; if (!phrase.has(g)) base += g.idf; informative = informative || g.informative; }
         if (!score || (needInformative && !informative)) return;
       }
       out.push({ s, bi, caption: b.caption, score, base });
@@ -740,7 +747,8 @@
     if (r.synonyms.length) notes.push(`<span class="tag calc">동의어 포함: ${esc(r.synonyms.join(', '))}</span>`);
     if (r.terms.length && (r.terms.length > 1 || r.terms.join('') !== q.trim())) notes.push(`<span class="tag info">찾은 말: ${esc(r.terms.join(', '))}</span>`);
     // 폰: 안내는 한 줄, '편으로 좁히기'는 옆으로 미는 칩(한 편 고르기) — 결과가 첫 화면에 바로 보이게
-    const sumLine = r.synonyms.length ? `<p class="sumline">‘${esc(r.synonyms.join(', '))}’도 함께 찾았습니다</p>` : '';   // 결과 수는 위 머리표(RESULTS · N)에
+    const swapSyn = new Set((r.swapped || []).flatMap((x) => x[1])), also = r.synonyms.filter((w) => !swapSyn.has(w));   // 바꿔 찾은 말은 아래 tells에서 따로 알린다
+    const sumLine = also.length ? `<p class="sumline">‘${esc(also.join(', '))}’도 함께 찾았습니다</p>` : '';   // 결과 수는 위 머리표(RESULTS · N)에
     const vHref = (id) => `#/search?${new URLSearchParams(Object.assign({ q }, scope !== 'all' ? { scope } : {}, id ? { v: String(id) } : {}))}`;
     const one = vols.size === 1 ? [...vols][0] : 0;
     const vTotal = Object.values(r.counts).reduce((a, b) => a + b, 0);
@@ -752,7 +760,8 @@
     const missed = (r.missing || []).filter((w) => w.length > 1 && !/(하면|되면|으면|려면|해서|해야|하나|되나|나요|까요|가요|아요|어요|해요|인가|한가|는지|은지|한지|할지|하는|되는|있는|없는|하지|합니까|습니까|합니다|습니다|한다|된다|이다|하며|으며|하게|주세요|해줘|려줘)$/.test(w));
     const asTyped = (w) => { const i = q.toLowerCase().indexOf(w); return i >= 0 ? q.slice(i, i + w.length) : w; };   // 'bim'이 아니라 친 대로 'BIM'
     const tells = [
-      ...(r.fixed || []).map(([a, b]) => `‘${esc(a)}’ → <strong>‘${esc(b)}’</strong>${(b.charCodeAt(b.length - 1) - 0xAC00) % 28 % 8 ? '으로' : '로'} 고쳐 찾았습니다.`),
+      ...(r.swapped || []).map(([w, by]) => `‘${esc(asTyped(w))}’ — 실무요령에는 없는 말이라 <strong>‘${esc(by.join(', '))}’</strong>${roOf(by[by.length - 1])} 찾았습니다.`),
+      ...(r.fixed || []).map(([a, b]) => `‘${esc(a)}’ → <strong>‘${esc(b)}’</strong>${roOf(b)} 고쳐 찾았습니다.`),
       ...(missed.length && r.hits.length ? [`${missed.map((w) => `‘${esc(asTyped(w))}’`).join(', ')} — 실무요령에 없는 말이라 빼고 찾았습니다.`] : []),
     ];
     const tellLine = tells.length ? `<p class="tell" role="status">${tells.join('<br>')}</p>` : '';
@@ -808,12 +817,18 @@
     </main>${bottomnav('home')}`;
   }
 
+  /* 조사 '로/으로': 받침이 있으면(ㄹ 빼고) '으로', 한글로 끝나지 않으면 '로' */
+  function roOf(w) {
+    const j = /[가-힣]$/.test(w || '') ? (w.charCodeAt(w.length - 1) - 0xAC00) % 28 : 0;
+    return j && j !== 8 ? '으로' : '로';
+  }
   function viewTitleSearch(q, scope) {
     const n = S.norm(q);
     const list = idx.byNumber(q).concat(idx.sections.filter((s) => s.title && (s.normTitle.includes(n) || s.num.startsWith(q.trim()))));
-    const uniq = [...new Map(list.map((s) => [s.id, s])).values()].slice(0, 100);
+    const all = [...new Map(list.map((s) => [s.id, s])).values()], uniq = all.slice(0, 100);
     return topbar(q, scope, null, resultTabs(q, 'search')) + `<main id="main" class="page"><div class="main">
-      <p class="muted">절 번호·제목에서 ‘${esc(q)}’ — ${uniq.length}개</p>
+      <div class="reshead"><p class="eyebrow">RESULTS · ${all.length.toLocaleString('ko-KR')}</p><h1>‘${esc(q)}’ 절 번호·제목 검색</h1></div>
+      ${all.length > uniq.length ? `<p class="muted">앞의 ${uniq.length}개만 보여 줍니다. 낱말을 더 넣으면 좁혀집니다.</p>` : ''}
       ${uniq.length ? `<ol class="results">${uniq.map((s) => `<li><div class="body"><span class="path">${esc(idx.path(s).join(' › '))}${s.page ? ' · p.' + s.page : ''}</span><span class="ttl">${numTag(s.num)}<a href="#/s/${s.id}">${S.highlight(s.title, [q])}</a></span></div></li>`).join('')}</ol>` : '<p class="empty card">해당하는 절이 없습니다.</p>'}
     </div></main>${bottomnav('home')}`;
   }
@@ -1039,8 +1054,9 @@
   const FIG_CAP = /^\[그림\s*[\d.\-]+\]/;
   /* 본문 속 '[표 7.4.1]'·'[그림 7.4.1] 참조' → 그 표·그림으로 가는 링크.
      같은 편에서 그 번호의 제목이 한 절에만 있을 때만 잇는다(번호가 겹치면 엉뚱한 곳으로 가지 않게 글 그대로) */
-  const REF_RE = /\[\s*(표|그림)\s*(\d+(?:\.\d+)*(?:-\d+)?)\s*\]/g;
-  const REF_CAP = /^\s*\[\s*(표|그림)\s*(\d+(?:\.\d+)*(?:-\d+)?)\s*\]/;
+  // 원문 표기는 [표 4.3.6]·[표 4-3-6]·<표 4.3.6>·〔그림 5.7.1〕·[표 2.9-ⓐ]가 섞여 있다 (이미 이스케이프된 글이라 <는 &lt;)
+  const REF_RE = /(?:\[|〔|&lt;)\s*(표|그림)\s*(\d+(?:[.-]\d+)*(?:-[ⓐ-ⓩ])?)\.?\s*(?:\]|〕|&gt;)/g;
+  const REF_CAP = /^\s*\[\s*(표|그림)\s*(\d+(?:\.\d+)*(?:-[\dⓐ-ⓩ]+)?)\s*\]/;
   const REF_SENT = /^\s*\[[^\]]+\]\s*(은|는|와|과|에서|에|의|를|을|및|이|가|로|으로|참조)(\s|,|$)/;
   let refMap = null;
   const refNs = (s) => s.vol + (/-app-/.test(s.id) ? 'a' : '');   // 제4편 부록(설계 사례)은 번호를 따로 매긴다
@@ -1052,23 +1068,44 @@
       const c = b.t === 'table' ? b.caption : b.t === 'p' && b.text.length < 80 && !REF_SENT.test(b.text) ? b.text : '';
       const m = c && c.match(REF_CAP);
       if (!m) return;
-      const k = `${refNs(s)}|${m[1]} ${m[2]}`, prev = refMap.get(k);
-      if (!prev) refMap.set(k, { id: s.id, bi, tbl: b.t === 'table' });
-      else if (prev.id !== s.id) prev.bad = true;
+      const k = `${refNs(s)}|${m[1]} ${m[2]}`, list = refMap.get(k) || refMap.set(k, []).get(k);
+      const prev = list.find((x) => x.id === s.id && bi - x.bi <= 3);   // 표와 그 앞뒤 제목 문단은 하나로
+      if (!prev) list.push({ id: s.id, ch: s.chapter, bi, tbl: b.t === 'table' });
       else if (b.t === 'table' && !prev.tbl) Object.assign(prev, { bi, tbl: true });   // 표 앞 제목 문단보다 표 자체로
     });
     return refMap;
+  }
+  /** 가리키는 표·그림 찾기: ① 바로 앞에 「제1편 … 제7장 …」이 있으면 그 편 ② 이 절의 것 ③ 이 편에 하나뿐인 것
+      ④ 제6편은 장 번호를 빼고 적는다 — 4.2절의 '[표 2.4]' = [표 4.2.4] */
+  function refTo(s, bi, kind, num, before) {
+    const map = refTargets();
+    // 한 절에 같은 번호가 두 번 있으면(원문 1-7.3.5의 그림 7.3.4) 가리키는 글에서 가까운 것
+    const get = (ns, n) => [...(map.get(`${ns}|${kind} ${n}`) || [])].sort((x, y) => (x.id === y.id ? Math.abs(x.bi - bi) - Math.abs(y.bi - bi) : 0));
+    const one = (l) => (l.length && l.every((x) => x.id === l[0].id) ? l[0] : null);
+    const other = /「\s*제\s*(\d)\s*편[^」]*?제\s*(\d+)\s*장[^」]*」\s*$/.exec(before.replace(/<[^>]+>/g, ''));
+    if (other && +other[1] !== s.vol) {
+      const l = num.split('.')[0] === other[2] ? get(other[1], num) : [];
+      return one(l);
+    }
+    const dashed = /^\d+-\d+-\d+$/.test(num);
+    const l = get(refNs(s), dashed ? num.replace(/-/g, '.') : num);
+    const own = l.find((x) => x.id === s.id);
+    if (own || dashed) return own || null;   // '4-2-9' 꼴은 옛 번호가 섞여 있어 이 절 안에 있을 때만
+    if (l.length) return one(l);
+    const m = /^(\d+)\.\d+(-[ⓐ-ⓩ])?$/.exec(num), up = s.num.split('.');
+    if (!m || up.length < 2 || m[1] !== up[1] || typeof s.chapter !== 'number') return null;
+    const c = get(refNs(s), `${s.chapter}.${num}`).filter((x) => x.ch === s.chapter);
+    return c.find((x) => x.id === s.id) || one(c);
   }
   /* 「7.4.3 파고」처럼 절 번호와 제목으로 가리키는 곳 → 그 절. 원문 번호가 틀린 곳이 있어 제목 앞 글자까지 맞을 때만 */
   // 다른 편을 가리키면('「제5편 수문편 제3장 수문조사 3.2.2 기상자료」') 그 편의 절로
   const SREF_RE = /([「『])\s*(?:제\s*(\d)\s*편[^」』\d<]{0,20}?(?:제\s*\d+\s*장[^」』\d<]{0,20}?)?)?(\d+(?:\.\d+)+)\s*([^」』<]{0,40})([」』])/g;
   const sameHead = (a, b) => { a = a.replace(/\s/g, ''); b = b.replace(/\s/g, ''); return !a || a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3)); };
   function linkRefs(html, s, bi) {
-    if (html.indexOf('[') >= 0) {
-      const map = refTargets();
-      html = html.replace(REF_RE, (all, kind, num) => {
-        const t = map.get(`${refNs(s)}|${kind} ${num}`);
-        if (!t || t.bad || (t.id === s.id && t.bi === bi)) return all;
+    if (/\[|〔|&lt;\s*[표그]/.test(html)) {
+      html = html.replace(REF_RE, (all, kind, num, at, src) => {
+        const t = refTo(s, bi, kind, num, src.slice(0, at));
+        if (!t || (t.id === s.id && t.bi === bi)) return all;
         return `<a class="xref" href="#/s/${t.id}?at=${t.bi}">${all}</a>`;
       });
     }
@@ -1142,10 +1179,13 @@
   const figSrc = (key) => `fig/${key.split('-')[0]}/${key.replace('/', '_')}.webp`;
   const figTexts = (texts, open, hl) => (texts.length ? `<details class="figtext"${open ? ' open' : ''}><summary>그림 속 글자 ${texts.length}개 보기</summary><ul>${texts.map((t) => `<li>${hl(t)}</li>`).join('')}</ul></details>` : '');
   /** 그림 자리 상자: 제목 + '원문 n쪽에서 그림 보기' + 그림 속 글자 */
-  function figBox(s, bi, caption, texts, exact, open, hl) {
-    const figPage = canPane(s) ? (exact || s.pdf) : 0;
+  function figBox(s, bi, caption, texts, exact, open, hl, end) {
+    const [p0, p1] = pageSpan(s, bi, end || bi + 1);
+    const sure = exact || (p0 === p1 ? p0 : 0);   // 쪽을 꼭 집어 모르면 앞뒤 문단의 쪽으로 범위를 적고, 그 사이 어림한 쪽을 연다
+    const figPage = canPane(s) ? sure || pageAtBlock(s, bi) : 0;
+    const where = sure ? `원문 ${printedOf(s, figPage)}쪽` : p1 - p0 <= 3 && printedAt(s, p0) && printedAt(s, p1) ? `원문 ${printedOf(s, p0)}~${printedOf(s, p1)}쪽` : '원문 쪽';
     const fh = figPage
-      ? `<button type="button" class="fh fh-btn" data-act="pdf-at" data-page="${figPage}">${I.img}<span><strong>${caption ? hl(caption) : '그림'}</strong> <span class="go">${exact ? `원문 ${printedOf(s, figPage)}쪽에서 그림 보기 →` : '원문 쪽에서 그림 보기 →'}</span></span></button>`
+      ? `<button type="button" class="fh fh-btn" data-act="pdf-at" data-page="${figPage}">${I.img}<span><strong>${caption ? hl(caption) : '그림'}</strong> <span class="go">${where}에서 그림 보기 →</span></span></button>`
       : `<div class="fh">${I.img}<span><strong>${caption ? hl(caption) : '그림'}</strong> <span class="muted">— 그림은 원문에서 확인하세요${s.page ? ` (이 절 p.${s.page}~)` : ''}</span></span></div>`;
     return `<div class="figph" data-bi="${bi}">${fh}${figTexts(texts, open, hl)}</div>`;
   }
@@ -1173,7 +1213,7 @@
     let skipTo = 0;
     const capUsed = new Set();   // 그림 상자 제목으로 이미 쓴 '[그림 …]' 문단(주 줄 뒤에 있던 것)
     const nAlts = (alts || []).map(S.norm);
-    const hit = (texts) => texts.some((t) => nAlts.some((a) => a && S.norm(t).includes(a)));   // 찾은 말이 접어 둔 글자 안에 있으면 펴 둔다
+    const hit = (texts) => texts.some((t) => nAlts.some((a) => a && S.hasWord(t, a)));   // 찾은 말이 접어 둔 글자 안에 있으면 펴 둔다
     const orphan = figOrphans(s);
     s.blocks.forEach((b, bi) => {
       if (bi < skipTo || capUsed.has(bi) || orphan.gone.has(bi)) return;
@@ -1203,7 +1243,7 @@
         }
         const cards = tableCards(b, alts);   // 폰: 넓은 표는 카드로(전환 단추)
         const grid = `<figure${inline ? '' : ` data-bi="${bi}"`}${cards ? ` class="cardable${tview() === 'grid' ? ' as-grid' : ''}"` : ''}><figcaption><span>${inline ? '글자로 옮긴 표' : b.caption ? hl(b.caption) : '표'}</span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">${I.copy}표 복사</button>${cards ? tviewBtn() : ''}<a class="btn" href="#/t/${s.id}/${bi}">크게 보기</a>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${(s.pdf_blocks && s.pdf_blocks[bi]) || s.pdf}" title="원문 쪽 창에서 이 표가 있는 쪽을 엽니다">${I.doc}원문</button>` : ''}</span></figcaption>
+          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">${I.copy}표 복사</button>${cards ? tviewBtn() : ''}<a class="btn" href="#/t/${s.id}/${bi}">크게 보기</a>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${(s.pdf_blocks && s.pdf_blocks[bi]) || pageAtBlock(s, bi)}" title="원문 쪽 창에서 이 표가 있는 쪽을 엽니다">${I.doc}원문</button>` : ''}</span></figcaption>
           <div class="tblwrap">${renderTable(b, alts)}</div>${cards}</figure>`;
         // 표로 짠 그림(흐름도·도면): 그림을 보이고, 찾기·복사에 쓰는 표는 그 아래 접어 둔다
         out.push(inline ? figCard(s, bi, b.caption, `<details class="figtext"${hit(b.cells.map((c) => S.plainText(c))) ? ' open' : ''}><summary>글자로 보기(표)</summary>${grid}</details>`, hl) : grid);
@@ -1212,11 +1252,10 @@
         skipTo = f.end;
         if (f.capAt >= 0) capUsed.add(f.capAt);
         if (inline && f.caption) { const texts = [...f.texts, ...figWords(s, bi)]; out.push(figCard(s, bi, f.caption, figTexts(texts, hit(texts), hl), hl)); return; }
-        // 원문 쪽 창이 있으면 그림 자리를 누르면 그 그림이 있는 쪽으로(그림 제목 쪽을 못 찾으면 절 첫 쪽)
-        // 그림 쪽: 그림 제목 문단의 쪽, 없으면 바로 뒤·앞 문단의 쪽(그림은 그 사이에 있다)
+        // 원문 쪽 창이 있으면 그림 자리를 누르면 그 그림이 있는 쪽으로: 그림 제목 문단의 쪽, 없으면 앞뒤 문단의 쪽 사이(figBox)
         const pb = s.pdf_blocks || {};
-        const exact = (f.capAt >= 0 && pb[f.capAt]) || (f.caption && pb[f.end - 1]) || pb[f.end] || pb[bi - 1] || 0;
-        out.push(figBox(s, bi, f.caption, f.texts, exact, hit(f.texts), hl));
+        const exact = (f.capAt >= 0 && pb[f.capAt]) || (f.caption && pb[f.end - 1]) || 0;
+        out.push(figBox(s, bi, f.caption, f.texts, exact, hit(f.texts), hl, f.end));
       }
     });
     return out.join('');
@@ -1224,7 +1263,7 @@
   function viewReader(id, params) {
     const s = idx.byId.get(id);
     if (!s) document.title = '절을 찾을 수 없습니다 — 조사설계실무요령';
-    if (!s) return topbar('', 'all', 'toc') + `<main id="main" class="page"><div class="empty card"><p>해당 절을 찾을 수 없습니다. 주소가 바뀌었거나 잘못 입력되었을 수 있습니다.</p><p><a href="#/toc">전체 목차 보기</a> · <a href="#/">처음으로</a></p></div></main>${bottomnav('toc')}`;
+    if (!s) return topbar('', 'all', 'toc') + `<main id="main" class="page"><div class="empty card"><h1 class="nf">해당 절을 찾을 수 없습니다</h1><p>주소가 바뀌었거나 잘못 입력되었을 수 있습니다.</p><p><a href="#/toc">전체 목차 보기</a> · <a href="#/">처음으로</a></p></div></main>${bottomnav('toc')}`;
     const v = volOf(s);
     const q = params.get('q') || '';
     const alts = q ? idx.search(q).alts : [];
@@ -1513,7 +1552,7 @@
     const s = idx.byId.get(id);
     const b = s && s.blocks[+bi];
     if (!b || b.t !== 'table') document.title = '표를 찾을 수 없습니다 — 조사설계실무요령';
-    if (!b || b.t !== 'table') return topbar('', 'all', 'tables') + `<main id="main" class="page"><div class="empty card"><p>표를 찾을 수 없습니다.</p><p>${s ? `<a href="#/s/${s.id}">${esc(s.num)} ${esc(s.title)} 본문 보기</a> · ` : ''}<a href="#/tables">표 모음 보기</a></p></div></main>${bottomnav('tables')}`;
+    if (!b || b.t !== 'table') return topbar('', 'all', 'tables') + `<main id="main" class="page"><div class="empty card"><h1 class="nf">표를 찾을 수 없습니다</h1><p>${s ? `<a href="#/s/${s.id}">${esc(s.num)} ${esc(s.title)} 본문 보기</a> · ` : ''}<a href="#/tables">표 모음 보기</a></p></div></main>${bottomnav('tables')}`;
     document.title = `${b.caption || `${secLabel(s)}의 표`} — 조사설계실무요령`;
     const tvCards = tableCards(b, []);
     return topbar('', 'all', 'tables') + `<main id="main" class="page"><div class="main">
@@ -1526,7 +1565,7 @@
         ${tvCards ? tviewBtn() : ''}
         <a class="btn" href="#/s/${s.id}?at=${+bi}">본문에서 보기</a>
         <button type="button" class="btn" data-act="link">${canShare() ? `${I.share}공유` : `${I.link}링크 복사`}</button>
-        ${pdfToggle(s, (s.pdf_blocks && s.pdf_blocks[+bi]) || s.pdf)}
+        ${pdfToggle(s, (s.pdf_blocks && s.pdf_blocks[+bi]) || pageAtBlock(s, +bi))}
         <label class="btn tv-find">${I.search}<span class="sr">표 안에서 찾기</span><input data-act="tfilter" type="search" spellcheck="false" autocomplete="off" placeholder="표 안에서 찾기"></label>
       </div>
       ${FIGS[`${s.id}/${+bi}`] ? figCard(s, +bi, b.caption, '', esc) : ''}
@@ -1981,7 +2020,7 @@
     if (chip) { const bar = chip.parentElement; bar.scrollLeft += chip.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - chip.offsetWidth) / 2; }
     if (parts[0] === 's' || parts[0] === 't') {
       const ps = idx.byId.get(parts[1]);
-      if (ps && paneWanted() && canPane(ps)) openPane(ps, parts[0] === 't' ? ((ps.pdf_blocks && ps.pdf_blocks[+parts[2]]) || ps.pdf) : ps.pdf);
+      if (ps && paneWanted() && canPane(ps)) openPane(ps, parts[0] === 't' ? ((ps.pdf_blocks && ps.pdf_blocks[+parts[2]]) || pageAtBlock(ps, +parts[2] || 0)) : ps.pdf);
       const cur = !back && app.querySelector('mark.cur');   // 창이 열려 본문이 좁아지면 찾은 말이 밀려난다 → 다시 가운데로
       if (cur && paneEl()) cur.scrollIntoView({ block: 'center' });
     }
@@ -2360,9 +2399,6 @@
     if (!el) return;
     const act = el.dataset.act;
     if (el.closest('.rmenu') && act !== 'rmenu') closeMenu(true);   // 고른 뒤 초점은 ⋯ 단추로
-    if (act === 'toc-jump' && !wide(700) && parseHash().parts[0] === 's' && idx.byId.get(parseHash().parts[1])) {
-      e.preventDefault(); openSheet('toc'); return;   // 폰 본문: 하단 '목차'는 이 편 목차 시트
-    }
     if (act === 'outline') { openSheet('in'); return; }
     if (act === 'sheet-close') { closeSheet(); dropLayer('sheet'); return; }
     if (act === 'sheet-tab') {
@@ -2436,16 +2472,6 @@
       markWide();
       const tot = app.querySelector('[data-hittotal]');   // 찾은 말 수는 보이는 쪽(카드/표) 기준으로 다시
       if (tot) { const n = visMarks().length; tot.textContent = n; hitIdx = Math.min(hitIdx, Math.max(0, n - 1)); }
-      return;
-    }
-    if (act === 'toc-jump') {
-      const d = app.querySelector('.toc details');
-      if (!d) return;   // 본문 화면이 아니면 링크대로(제1편 목차)
-      e.preventDefault();
-      d.open = true;
-      const cur = d.querySelector('[aria-current="page"]');
-      (cur || d).scrollIntoView({ block: cur ? 'center' : 'start' });
-      (cur || d.querySelector('summary')).focus({ preventScroll: true });
       return;
     }
     if (act === 'pdf-toggle' || act === 'pdf-at' || act.startsWith('pp-')) {

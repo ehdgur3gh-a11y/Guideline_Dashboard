@@ -1,10 +1,10 @@
 # 조사설계실무요령 대시보드
 
-한국농어촌공사 조사설계실무요령(7편, 1,246개 절)을 검색·열람하는 실무자용 대시보드. AI 답변은 서버 설계까지 해 두고 화면에서는 꺼 두었다.
+한국농어촌공사 조사설계실무요령(7편, 1,245개 절)을 검색·열람하는 실무자용 대시보드. AI 답변은 서버 설계까지 해 두고 화면에서는 꺼 두었다.
 
 - 화면 시안: https://claude.ai/artifact/VkZq6PgBqvrKbL5YcFQdqE (방향 C — KRDS 확장형)
 - 원문: `#참고자료/조사설계실무요령/*.hwp`
-- 웹사이트(GitHub Pages): https://ehdgur3gh-a11y.github.io/Guideline_Dashboard/ — main에 올리면 `.github/workflows/pages.yml`이 `web/`을 그대로 낸다(1~2분). 저장소 Settings → Pages → Source가 "GitHub Actions"여야 한다. 맨 위 `index.html`은 Source를 "브랜치에서 배포"로 둘 때 `web/`으로 보내는 예비용.
+- 웹사이트(GitHub Pages): https://ehdgur3gh-a11y.github.io/Guideline_Dashboard/ — 올리는 방법: main에 커밋·푸시한 뒤 `sh tools/publish_gh_pages.sh`(`web/`만 담은 `gh-pages` 브랜치를 만들어 올린다. 저장소 Settings → Pages → Source는 "Deploy from a branch", `gh-pages`). `.github/workflows/pages.yml`(GitHub Actions로 내는 방식)과 맨 위 `index.html`은 예비용.
 
 ## 1단계 — 원문 데이터 추출
 
@@ -57,6 +57,10 @@ python -m http.server 5173 --directory web     # 로컬 확인용
 | 본문 | `#/s/1-4.2.1?q=여유고` | 목차, 수식 표시, 표, 검색어 위치 이동, 출처·링크 복사, 인쇄 |
 | 표 뷰어 | `#/t/<절 id>/<블록 번호>` | 엑셀로 복사, CSV 내려받기, 표 안에서 찾기 |
 | 표 모음 | `#/tables?q=…` | 제목이 있는 표 전체 목록 (검색어가 있으면 드문 키워드를 많이 덮는 표부터) |
+| 용어 사전 | `#/terms?q=…` | 원문 정의와 RAWRIS 용어 |
+| 시설정보 | `#/fac?q=…` | 공사 관리 시설 제원·관할 지사 전화 |
+| 전체 목차 | `#/toc` | 7편 목차 |
+| 저장한 절 | `#/saved` | 저장한 절·최근 본 절(이 기기에만) |
 | 업무 흐름 | `#/flow` | 사업 × 단계(예정지 조사 → 설계서 작성) |
 
 - 파일: `js/search.js`(검색), `js/eq.js`(HWP 수식 → HTML), `js/app.js`(화면), `css/app.css`(방향 C), `data/data.js`(자동 생성), `fonts/`(KRC Sans)
@@ -75,8 +79,8 @@ python -m http.server 5173 --directory web     # 로컬 확인용
 - 동의어는 `js/search.js` 맨 위 `SYNONYMS`(낱말 하나 ↔ 같은 뜻 낱말, 41묶음), 여러 낱말 표현은 `PHRASES`('펌프 용량' → 양수량), 시설→장 연결은 `FACILITY`에 추가한다. 뜻이 둘인 낱말(수문=水門·水文, 제정, 정지)은 넣지 않는다 — 띄어쓰기를 지우고 글자 그대로 찾기 때문에 '정지'를 넣으면 '예정지'에 걸린다. 고친 뒤 `node tests/eval_search.js`, `node tests/eval_paraphrase.js`로 점수를 확인한다.
 - 글자 크기(보통·크게·아주 크게)는 브라우저에 저장된다.
 - 전체 다시 만들기: `PY=<파이썬 경로> bash tools/build_all.sh`
-- 검사: `node tests/search.test.js`, `node tests/eq.test.js`, `node tests/search_edge.test.js`(이상한 입력·속도), `node tests/data.test.js`(첨자·각도·각주 등 원문 서식), `node tests/eval_search.js`(검색 순위 평가 — 현재 1위 87%, 5위 안 98%, MRR 0.905), `node tests/eval_paraphrase.js`(실무자 말 ↔ 원문 용어 34쌍 — 같은 1위 68%, 5위 안 94%)
-- 검토 기록: [docs/review-2026-11-25.md](docs/review-2026-11-25.md)
+- 검사: `node tests/search.test.js`, `node tests/eq.test.js`, `node tests/search_edge.test.js`(이상한 입력·속도), `node tests/data.test.js`(첨자·각도·각주 등 원문 서식), `node tests/eval_search.js`(검색 순위 평가 — 현재 1위 93%, 5위 안 98%, MRR 0.953), `node tests/eval_paraphrase.js`(실무자 말 ↔ 원문 용어 34쌍 — 같은 1위 68%, 5위 안 94%)
+- 검토 기록: [docs/review-2026-11-25.md](docs/review-2026-11-25.md) · [12-01](docs/review-2026-12-01.md) · [12-22](docs/review-2026-12-22.md)(가장 최근 검토까지)
 
 ## 운영 (현재: AI 없이)
 
@@ -115,7 +119,7 @@ node server/server.js --HOST=0.0.0.0 --PORT=8080 ...
 - 검사: `node tests/server.test.js` (가짜 모델로 정상 답변·근거 부족·모델 장애·근거 없음·수치 검증을 확인)
 
 ### 알려진 한계
-- 그림은 이미지를 아직 추출하지 않는다. 화면에는 그림 자리와 '그림 속 글자'(도형 안 글)만 보인다.
+- 제목('[그림 …]')이 있는 그림은 본문에 원문 그림을 넣었다. **제목 없는 그림 약 280곳**(제1편 127, 제6편 60, 제7편 56곳 등 — 품셈 산근 예시, 프로그램 화면)은 '원문 n쪽에서 그림 보기' 단추로 원문 쪽 창을 연다. 쪽을 꼭 집어 모르면 '283~284쪽'처럼 범위로 적는다.
 - 원문에서 위첨자 서식 없이 그냥 `m3`로 쓴 곳(28곳, 주로 제6편 품셈의 '백호 0.7m3')은 원문대로 둔다. 검색은 `m3`·`m³`를 같게 본다.
 - 제7편 목차의 '2.12.2 약어'는 본문에서 '2.12.2 주기 및 특기사항'으로 되어 있다(원문 목차 오기로 보임 — 본문 제목을 따른다).
 - 홈 배경 사진(`web/img/hero-*.jpg`)은 '농업수리시스템설계#5' 강의자료에서 가져왔다. 서비스 전에 사용 범위를 확인할 것.

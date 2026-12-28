@@ -164,6 +164,7 @@ footer.src { padding: 16px 24px; border-top: 1px solid var(--line); background: 
 .results .snip { color: var(--ink-2); line-height: 1.65; }
 .results .snip .k { font-size: 0.9375rem; color: var(--muted); margin-right: 6px; }
 .empty { padding: 32px; text-align: center; color: var(--muted); }
+.empty h1.nf { margin: 0 0 8px; font-size: 1.25rem; color: var(--ink); }
 
 /* ---------- 본문 ---------- */
 .toc { flex: 1 1 250px; max-width: 290px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 8px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
@@ -1339,3 +1340,14 @@ details.present > summary .pt small { margin-left: 0; }
 @media (max-width: 700px) { .figcard.has3d > figcaption { flex-wrap: wrap; } .figcard.has3d > figcaption strong { flex-basis: 100%; } }
 @media (max-width: 480px) { .m3-st .m3-zoom { display: none; } .m3-play { gap: 5px; } .m3-play [data-m="bPeel"] { min-width: 5rem; } }   /* 단계 단추를 넣을 자리 — 크기는 두 손가락으로 */
 @media (max-width: 400px) { .m3-tools { gap: 5px; } .m3-tools .btn { font-size: min(0.9375rem, 16px); padding: 0 8px; } .m3-tools .btn.sq { width: 42px; font-size: 20px; } .m3-zoom { gap: 5px; } }   /* 좁은 폰·큰 글자에서도 단추가 한 줄에 */
+
+/* ---------- 검토 30차 ---------- */
+/* 종이: 표 단추(표 복사·크게 보기·원문)는 빼고, 넓은 표는 글자와 칸 여백을 줄여 종이 폭 안에 넣는다(오른쪽이 잘리지 않게) */
+@media print {
+  .content figcaption .btn { display: none !important; }
+  .content table.data, .tv-wrap table.data { font-size: 0.8125rem; line-height: 1.4; }
+  .content table.data td, .content table.data th, .tv-wrap table.data td, .tv-wrap table.data th { min-width: 0; padding: 3px 5px; overflow-wrap: anywhere; }
+  .content .wide-tbl table.data, .tv-wrap.wide-tbl table.data { font-size: 0.6875rem; }
+  .content .wide-tbl table.data td, .content .wide-tbl table.data th, .tv-wrap.wide-tbl table.data td, .tv-wrap.wide-tbl table.data th { padding: 2px 3px; }
+}
+@media (max-width: 700px) { .dsrc { min-height: 44px; } }

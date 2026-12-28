@@ -48,7 +48,11 @@ TITLE_FIX = {'4-4.8.8': '축조재료 및 장비', '7-2.8.4': '출력의 일관�
 def is_toc_fig(b):
     if b['t'] != 'fig' or not b.get('caption'):
         return False
+    if re.sub(r'\s', '', b['caption']) in ('참고문헌', '부록'):   # 참고문헌·부록 표지
+        return True
     lines = [l for l in b['caption'].split('\n') if l.strip()]
+    if len(lines) >= 4 and re.match(r'^\s*제\s*\d+\s*장\s*$', lines[0]) and sum(1 for l in lines if re.match(r'^\s*(\d+|[가-하])\.\s', l)) >= 2:
+        return True   # 제6편 장 표지: '1. 조사계획 수립 / 가. 사업 개요 작성'
     heads = sum(1 for l in lines if TOC_LINE.match(l))
     return heads >= 5 and (re.match(r'^\s*제\s*\d+\s*장', lines[0]) or heads >= len(lines) * 0.6)
 
@@ -206,6 +210,14 @@ def fix_blocks(blocks):
         elif is_toc_fig(b):
             blocks[i] = {'t': 'p', 'text': '', 'caption_of_prev': True}   # 그리지도 찾지도 않는 빈 자리 (블록 번호 유지)
             stats['toc_fig_hidden'] += 1
+            j = i + 1   # 부록 표지: 뒤이은 표지 장식 도형(글자 없는 그림)도
+            while re.sub(r'\s', '', b['caption']) == '부록' and j < len(blocks) and blocks[j]['t'] == 'fig' and not blocks[j].get('caption'):
+                blocks[j] = {'t': 'p', 'text': '', 'caption_of_prev': True}
+                j += 1
+    for b in blocks:   # 수식 빈칸 기호(`)만 남은 칸은 원문에서 빈칸이다
+        for c in b.get('cells') or []:
+            if c['text'].strip() == '`':
+                c['text'] = ''
     # 제목 — '(단위 : %)' — 표: 짧은 줄을 건너 제목을 표에 붙인다
     for i, b in enumerate(blocks):
         if b['t'] != 'table' or b.get('caption') or i < 2:
