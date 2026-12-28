@@ -98,11 +98,12 @@ const firstSentence = (d) => { const m = /^(.+?(?:말한다|뜻한다|의미한�
 
 const out = [];
 const seen = new Set();
-function add(rule, s, bi, rawTerm, def) {
+function add(rule, s, bi, rawTerm, def, tail = '') {   // tail: 정의 문장 뒤에 붙일 식(첫 문장만 남길 때 함께 잘리지 않게)
   const { t, alt } = splitTerm(rawTerm);
   if (!ok(t) || DROP_DEF.has(t + '|' + s.id)) return;
   def = DEF_FIX[t + '|' + s.id] || firstSentence(clean(def).replace(LEAD, '').replace(/^\[그림[^\]]*\]과 같이\s*/, ''));
   if (def.length < 8) return;
+  if (!DEF_FIX[t + '|' + s.id]) def += tail;
   const key = S.norm(t) + '|' + s.id;
   if (seen.has(key)) return;
   seen.add(key);
@@ -124,8 +125,8 @@ for (const v of window.KRC_DATA.vols) for (const s of v.sections) {
       else if (glossSec && /^\d+[.)]\s/.test(t) && t.length < 70) {   // ④ 용어 절의 '1. 고극조위 (…)' 제목 + 다음 문단(사이의 식은 덧붙임)
         const next = s.blocks.slice(bi + 1, bi + 4);
         const nx = next.find((x) => x.t === 'p' && !/^\d+[.)]\s/.test(x.text) && !/=/.test(x.text));
-        const eq = next.find((x) => x.t === 'p' && /=/.test(x.text) && x.text.length < 60 && next.indexOf(x) < next.indexOf(nx));
-        if (nx) add(4, s, bi, body, S.plainText(nx) + (eq ? ` (${clean(S.plainText(eq))})` : ''));
+        const eq = next.find((x) => x.t === 'p' && /=/.test(x.text) && S.plainText(x).length < 60 && next.indexOf(x) < next.indexOf(nx));
+        if (nx) add(4, s, bi, body, S.plainText(nx), (eq ? ` (${clean(S.plainText(eq)).replace(/\s*\.\s*=/, '. =').replace(/\^′/g, '′')})` : ''));
       }
       // ⑤ 문장 안 '…을 X(이)라 한다' — 'A를 X라 하고, B를 Y라 한다'는 나눠서 둘 다
       for (const sent of t.replace(MARK, '').split(/(?<=다\.)\s+/)) {
@@ -138,7 +139,7 @@ for (const v of window.KRC_DATA.vols) for (const s of v.sections) {
     } else if (b.t === 'table' && b.caption && /용어/.test(b.caption)) {
       const rows = {};
       b.cells.forEach((c) => { (rows[c.r] = rows[c.r] || [])[c.c] = c.text; });
-      Object.values(rows).slice(1).forEach((r) => { if (r[0] && r[1]) add(6, s, bi, r[0].replace(/(\S)\s(?=\S(\s|$))/g, '$1'), r[1] + (r[2] ? ` (쓰임: ${clean(r[2])})` : '')); });
+      Object.values(rows).slice(1).forEach((r) => { if (r[0] && r[1]) add(6, s, bi, r[0].replace(/(\S)\s(?=\S(\s|$))/g, '$1'), r[1] + (r[2] ? ` (쓰임: ${clean(r[2]).replace(/^-\s*/, '').replace(/\s-\s/g, ', ')})` : '')); });
     }
   });
 }
