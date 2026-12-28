@@ -425,7 +425,7 @@
   let m3Loading = null;
   function load3d() {
     if (window.KRC_3D) return Promise.resolve();
-    if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js?v=b5f8f1d5db'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
+    if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js?v=4e6556a206'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
     return m3Loading;
   }
   function openModel(key, cap, from) {

@@ -404,7 +404,7 @@ const prj=(x,y,z)=>{const c=[0,1,3].map(r=>M[r]*x+M[4+r]*y+M[8+r]*z+M[12+r]);ret
 const labs=$('labs'),lead=$('lead'),NS='http://www.w3.org/2000/svg';
 for(const l of LAB){const b=document.createElement('button');b.type='button';b.className='lab';b.tabIndex=-1;b.innerHTML=l[0]+'<span>'+PARTS[l[0]-1][1]+'</span>';b.onclick=()=>pick(l[0]);labs.append(b);l.b=b;
  const g=document.createElementNS(NS,'g'),ln=document.createElementNS(NS,'line'),c=document.createElementNS(NS,'circle');c.setAttribute('r',2.6);g.append(ln,c);lead.append(g);l.g=g}
-const tag=(t,c)=>{const e=document.createElement('div');e.className=c;const m=/^(외측|내측)(\(.+)$/.exec(t);e.textContent=m?m[1]:t;if(m){const i=document.createElement('span');i.className='more';i.textContent=m[2];e.append(i)}labs.append(e);return e};
+const tag=(t,c)=>{const e=document.createElement('div');e.className=c;const m=/^(외측|내측)(\(.+)$/.exec(t);e.textContent=m?m[1]:t;if(m){const i=document.createElement('span');i.className='m3-more';i.textContent=m[2];e.append(i)}labs.append(e);return e};
 const sides=(MD.SIDE||[]).map((d,i)=>[tag(d[0],'side'),...d.slice(1,3),i?d[3]||.8:.4,i]),names=(MD.NAMES||[]).map(d=>[tag(d[0],'side name'),...d.slice(1)]),nums=(MD.NUMS||[]).map(d=>[tag(d[0],'m3-no'),...d.slice(1)]);
 
 function draw(){raf=0;if(dead||!gl||gl.isContextLost())return;if(ST)tick();view();
