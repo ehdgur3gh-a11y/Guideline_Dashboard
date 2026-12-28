@@ -1257,6 +1257,7 @@ details.present > summary .pt small { margin-left: 0; }
 /* ---------- 3D로 보기(js/model3d.js) ---------- */
 .model3d { background: var(--surface); }
 .m3 { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 372px; }
+.m3 [hidden] { display: none !important; }
 .m3-stage { position: relative; overflow: hidden; background: linear-gradient(#DCE9F2, #F4F6F4 62%, #F1EEE6); }
 .m3-stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .m3-stage canvas:focus-visible { outline-offset: -3px; }
@@ -1273,12 +1274,31 @@ details.present > summary .pt small { margin-left: 0; }
 .m3-labs .lab.on span { display: inline; }
 @media (hover: hover) { .m3-labs .lab:hover { z-index: 3; padding: 0 11px 0 9px; } .m3-labs .lab:hover span { display: inline; } }
 .m3-labs .side { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 700; color: #1d5a86; white-space: nowrap; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; }
+.m3-labs .name { color: var(--ink); }
+.m3-labs .m3-no { position: absolute; left: 0; top: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; transition: opacity .2s; }
 .m3-hint { position: absolute; left: 14px; right: 14px; top: 12px; margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); pointer-events: none; }
 .m3-tools { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .m3-tools .btn { pointer-events: auto; padding: 0 14px; white-space: nowrap; }
 .m3-tools .btn[aria-pressed="true"] { background: var(--primary-5); border-color: var(--primary); color: var(--primary-dk); font-weight: 700; }
 .m3-zoom { display: flex; gap: 6px; }
 .m3-tools .btn.sq { width: 44px; padding: 0; justify-content: center; font-size: 1.375rem; line-height: 1; }
+.m3-play { display: flex; gap: 6px; }
+.m3-play [data-m="bPeel"] { min-width: 5.75rem; justify-content: center; background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.m3-st .m3-hint { color: var(--ink); font-weight: 700; }
+.m3-group { display: flex; gap: 6px; margin: 0 0 12px; }
+.m3-group .btn { flex: 1; justify-content: center; }
+.m3-group .btn[aria-pressed="true"] { background: var(--primary-5); border-color: var(--primary); color: var(--primary-dk); font-weight: 700; }
+.m3-info { padding: 0 8px; font-size: 1rem; line-height: 1.6; }
+.m3-info h3 { margin: 0 0 6px; font-size: 1.125rem; }
+.m3-info h4 { margin: 14px 0 4px; font-size: 1rem; }
+.m3-info p { margin: 0 0 10px; }
+.m3-info ul { margin: 0 0 12px; padding-left: 1.2em; }
+.m3-info .m3-sum { margin-top: 12px; }
+.m3-info .btn { display: flex; justify-content: space-between; gap: 8px; width: 100%; margin-top: 6px; padding: 6px 12px; line-height: 1.35; white-space: normal; text-align: left; }
+.m3-cmp { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.m3-cmp th, .m3-cmp td { padding: 7px 8px; border: 1px solid var(--line); text-align: left; }
+.m3-cmp thead th { background: var(--bg); }
+.m3-cmp tr.on th, .m3-cmp tr.on td { background: var(--primary-5); color: var(--primary-dk); font-weight: 700; }
 .m3-off .m3-tools, .m3-off .m3-labs, .m3-off .m3-lead, .m3-off .m3-hint { display: none; }
 .m3-err { position: absolute; top: 50%; left: 0; right: 0; transform: translateY(-50%); margin: 0; padding: 0 24px; text-align: center; }
 .m3-panel { overflow-y: auto; overscroll-behavior: contain; padding: 12px max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 12px; border-left: 1px solid var(--line); background: var(--surface); }
@@ -1301,6 +1321,8 @@ details.present > summary .pt small { margin-left: 0; }
   .m3 { grid-template: minmax(0, 49fr) minmax(0, 51fr) / minmax(0, 1fr); }
   .m3-panel { padding: 8px 8px max(20px, env(safe-area-inset-bottom)); border-left: 0; border-top: 1px solid var(--line); }
   .m3-labs .lab { min-width: 24px; height: 24px; padding: 0 3px; border-radius: 12px; }
+  .m3-labs .m3-no { font-size: 0.8125rem; }
+  .m3-labs .name .more { display: none; }
   .m3-hint { left: 14px; right: 10px; top: 8px; }
   .m3-tools { left: 10px; right: 10px; bottom: 10px; gap: 6px; }
   .m3-tools .btn { padding: 0 11px; }
@@ -1310,4 +1332,5 @@ details.present > summary .pt small { margin-left: 0; }
   .m3-panel { border-top: 0; border-left: 1px solid var(--line); padding-right: max(8px, env(safe-area-inset-right)); }
 }
 @media (max-width: 700px) { .figcard.has3d > figcaption { flex-wrap: wrap; } .figcard.has3d > figcaption strong { flex-basis: 100%; } }
+@media (max-width: 480px) { .m3-st .m3-zoom { display: none; } .m3-play { gap: 5px; } .m3-play [data-m="bPeel"] { min-width: 5rem; } }   /* 단계 단추를 넣을 자리 — 크기는 두 손가락으로 */
 @media (max-width: 400px) { .m3-tools { gap: 5px; } .m3-tools .btn { font-size: min(0.9375rem, 16px); padding: 0 8px; } .m3-tools .btn.sq { width: 42px; font-size: 20px; } .m3-zoom { gap: 5px; } }   /* 좁은 폰·큰 글자에서도 단추가 한 줄에 */

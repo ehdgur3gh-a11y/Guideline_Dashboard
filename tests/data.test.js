@@ -165,26 +165,40 @@ console.log('본문 그림 OK');
   const M = window.KRC_3D.MODELS;
   const listed = [...read('js/app.js').match(/HAS_3D = new Set\(\[(.*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepStrictEqual(listed.sort(), Object.keys(M).sort(), '3D 단추가 붙는 그림과 자료가 다름');
+  const flat = (t) => t.replace(/\s/g, '');
+  const goOk = (m, [to, title]) => {
+    const [num, q] = to.split('?at='), t = sec(`${m.VOL}-${num}`);
+    assert(t, `3D 링크 ${to}`);
+    const real = q == null ? t.title : t.blocks[+q].text;
+    assert(flat(real).includes(flat(title)), `3D 링크 제목 ${to} ${title} ≠ ${real}`);
+  };
   for (const [k, m] of Object.entries(M)) {
     assert(window.KRC_FIGS[k], `3D 그림 자리 ${k}`);
-    // 원문 그림의 범례(번호·이름)와 같은지 — 범례가 그림 속에 있으면 읽을 글자가 없어 여기 적어 둔 이름과 견준다
-    const LEGEND = { '4-5.6.1/2': '권양기실 권양기대 문주 언주 지수벽 문소란 기초상판 물받이공 바닥보호공 교량 STOPLOG홈 지수판 게이트 저벽'.split(' ') }[k];
-    if (LEGEND) assert.strictEqual(m.PARTS.length, LEGEND.length, `3D 부위 수 ${k}`);
-    const [id, bi] = k.split('/'), cells = LEGEND ? LEGEND.flatMap((t, i) => [String.fromCharCode(0x2460 + i), t]) : sec(id).blocks[+bi].cells.map((c) => c.text.trim());
-    m.PARTS.forEach(([n, name, color, desc, , go], i) => {
+    const [id, bi] = k.split('/'), words = (window.KRC_FIGWORDS[k] || []).map(flat);
+    // 이름은 원문 것과 같아야 한다: 번호 붙은 범례(4.4.1 표, 5.6.2 그림)는 차례까지, 나머지는 그림 속 이름(fig_words)에 있는지
+    const cells = sec(id).blocks[+bi].cells && sec(id).blocks[+bi].cells.map((c) => c.text.trim());
+    m.PARTS.forEach(([n, name, color, desc, more, go], i) => {
       assert.strictEqual(n, i + 1);
-      const at = cells.indexOf(String.fromCharCode(0x2460 + i));
-      assert(at >= 0 && cells[at + 1].replace(/\s/g, '') === name.replace(/\s/g, ''), `3D 부위 이름 ${n} ${name}`);
+      if (cells) { const at = cells.indexOf(String.fromCharCode(0x2460 + i)); assert(at >= 0 && flat(cells[at + 1]) === flat(name), `3D 부위 이름 ${n} ${name}`); }
+      else if (k === '4-5.6.1/2') assert.strictEqual(words[i], flat(name), `3D 부위 이름 ${n} ${name}`);
+      else assert(words.some((w) => w.replace(/\(.*$/, '') === flat(name).replace(/\(.*$/, '')) || more.includes('그림에는 이름이 없고'), `3D 부위 이름 ${k} ${name}`);
       assert(/^#[0-9A-F]{6}$/i.test(color) && desc.length > 10, `3D 부위 ${n}`);
       assert(m.BODY.some((b) => b.p === n), `3D 단면 없음 ${n}`);
       assert(m.LAB.some((l) => l[0] === n && m.BODY[l[5]] && m.BODY[l[5]].p === n), `3D 번호표 ${n}`);
-      for (const [to, title] of go) {
-        const [num, q] = to.split('?at='), t = sec(`${m.VOL}-${num}`);
-        assert(t, `3D 링크 ${to}`);
-        const real = q == null ? t.title : t.blocks[+q].text;
-        assert(real.replace(/\s/g, '').includes(title.replace(/\s/g, '')), `3D 링크 제목 ${to} ${title} ≠ ${real}`);
-      }
+      go.forEach((g) => goOk(m, g));
     });
+    if (!m.N) { assert(m.PARTS.length, `3D 부위 ${k}`); continue; }
+    // 차례대로 움직이는 그림: 단계 수·링크·바꿔 볼 그림이 맞고, 어느 순간에도 좌표가 깨지지 않는다
+    assert(m.STEPS.length === m.N || (!m.STEPS.length && m.SAY && m.INFO), `3D 단계 ${k}`);
+    m.GOTO.forEach((g) => goOk(m, g));
+    (m.GROUP || []).forEach(([g]) => assert(M[g], `3D 바꿔 보기 ${g}`));
+    for (let t = 0; t <= m.N + 1e-9; t += 0.125) for (const b of m.BODY) {
+      const q = b.dyn ? b.dyn(t) : b.q || b.plan.flat();   // dyn이 null이면 아직 쌓이지 않은 층
+      const v = [...(q || []), ...(b.off ? b.off(t, t) : [])];
+      assert((!q || q.length >= 6) && v.every(Number.isFinite), `3D 좌표 ${k} ${t}`);
+    }
   }
+  // 통선문의 단계 이름은 본문의 ①~⑥ 그대로
+  M['4-5.9.3/69'].STEPS.forEach(([t], i) => assert.strictEqual(flat(sec('4-5.9.3').blocks[72 + i].text), flat(`${String.fromCharCode(0x2460 + i)}:${t}`)));
   console.log('3D 그림 OK');
 }

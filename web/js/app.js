@@ -421,7 +421,7 @@
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
   /* 3D로 보기(js/model3d.js — 처음 누를 때 받는다): 원문 단면을 입체로 돌려 보고, 부위를 누르면 설명과 관련 절 */
-  const HAS_3D = new Set(['4-4.4.1/5', '4-5.6.1/2']);
+  const HAS_3D = new Set(['4-4.4.1/5', '4-5.6.1/2', '1-4.3.2/9', '4-7.3.1/2', '4-4.8.7/9', '4-4.8.7/17', '4-4.8.7/25', '4-5.9.3/69', '4-5.9.1/22']);
   let m3Loading = null;
   function load3d() {
     if (window.KRC_3D) return Promise.resolve();
@@ -442,7 +442,12 @@
     app.appendChild(el);
     document.documentElement.classList.add('pdf-detail');
     pushLayer('detail');
-    detail.kill = window.KRC_3D.open(el.querySelector('.m3'), key);
+    // 끝막이 공법처럼 창 안에서 다른 그림으로 바꾸면 제목과 돌아갈 단추도 그 그림으로
+    detail.kill = window.KRC_3D.open(el.querySelector('.m3'), key, (k) => {
+      const b = app.querySelector(`.fig3d[data-key="${k}"]`);
+      detail.fig = k;
+      if (b) { detail.back = b; el.querySelector('.pp-title strong').textContent = b.dataset.cap; }
+    });
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
   function closeDetail(quiet) {
