@@ -151,8 +151,10 @@ console.log('본문 그림 OK');
   assert.deepStrictEqual(listed.sort(), Object.keys(M).sort(), '3D 단추가 붙는 그림과 자료가 다름');
   for (const [k, m] of Object.entries(M)) {
     assert(window.KRC_FIGS[k], `3D 그림 자리 ${k}`);
-    // 원문 그림의 범례(번호·이름)와 같은지
-    const [id, bi] = k.split('/'), cells = sec(id).blocks[+bi].cells.map((c) => c.text.trim());
+    // 원문 그림의 범례(번호·이름)와 같은지 — 범례가 그림 속에 있으면 읽을 글자가 없어 여기 적어 둔 이름과 견준다
+    const LEGEND = { '4-5.6.1/2': '권양기실 권양기대 문주 언주 지수벽 문소란 기초상판 물받이공 바닥보호공 교량 STOPLOG홈 지수판 게이트 저벽'.split(' ') }[k];
+    if (LEGEND) assert.strictEqual(m.PARTS.length, LEGEND.length, `3D 부위 수 ${k}`);
+    const [id, bi] = k.split('/'), cells = LEGEND ? LEGEND.flatMap((t, i) => [String.fromCharCode(0x2460 + i), t]) : sec(id).blocks[+bi].cells.map((c) => c.text.trim());
     m.PARTS.forEach(([n, name, color, desc, , go], i) => {
       assert.strictEqual(n, i + 1);
       const at = cells.indexOf(String.fromCharCode(0x2460 + i));
