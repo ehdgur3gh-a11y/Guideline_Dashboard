@@ -270,7 +270,7 @@ MODELS['4-4.8.7/25']=clos({id:'병행',name:'점고·점축 병행공법',at:23,
  const w=(x0,x1,f,c,end)=>a({k:9,c,z:[.02,2.99],end,al:.5,dyn:t=>rc(x0,f(t),x1,x0===246?352:373)});w(-190,246,()=>SEA,'#4E93BE',-190);w(246,811,lv,'#4E93BE');w(811,1130,()=>IN,'#5FA6A8',1130);
  MODELS['4-5.9.3/69']={VOL:4,K:.014,X0:470,Y0:373,LEN:3.5,ISO:[-.36,.3],ISOP:[-.24,.34],PARTS:[],LAB:[],BODY:B,N:6,MS:2400,FLOW:()=>1,
  STEPS:[['외측문비 여는 시간','선박이 도착하기 전에 문을 열어 외측 수위와 갑실 수위를 같게 합니다. 그래서 통선시간 계산에는 넣지 않습니다.'],['선박의 갑실 입항 시간','선박이 갑실로 들어옵니다. 시간을 계산할 때 갑실 안에서의 선박 속도는 고려하지 않습니다.'],['외측문비 닫는 시간','외측문비를 닫습니다. 통선시간에 들어갑니다.'],['배수시간','갑실의 물을 빼서 내측 수위에 맞춥니다. 급배수 파이프는 선박이 갑실 안에 있을 때만 조작합니다. 통선시간에 들어갑니다.'],['내측문비 여는 시간','갑실과 내측의 수위가 같아지면 내측문비를 엽니다. 통선시간에 들어갑니다.'],['입항시간','선박이 내측으로 들어갑니다.']],
- NAMES:[['외측(최고수위)',-180,414,'l'],['내측(관리수위)',1122,272,'r'],['외측문비',246,-14],['내측문비',811,-14],['갑실',470,395],['배수관',800,438]],
+ NAMES:[['외측(최고수위)',-180,414,'l'],['내측(관리수위)',1122,414,'r'],['외측문비',246,-14],['내측문비',811,-14],['갑실',470,395],['배수관',800,438]],
  BOX:[[-190,452],[1130,452],[-190,240],[1130,240],[246,-24],[811,-24]],INFO:'<p class="m3-sum"><strong>통선시간(t) = ③ + ④ + ⑤</strong><br>최대 수위차일 때의 시간으로 정합니다.</p>',GOTO:[['5.9.3?at=61','통선시간'],['5.9.3?at=54','문비인양 높이'],['5.9.3?at=79','급배수 시설']],
  SRC:'순서와 이름은 원문 [그림 5.9.12]와 그 아래 글을 따랐습니다. 원문의 ①·⑤ 화살표는 아래를 가리키지만, 점선으로 그린 문 자리와 ‘여는 시간’이라는 설명에 맞춰 문을 위로 올려 엽니다. 배, 벽, 색은 이해를 돕기 위해 넣었고 앞쪽 벽은 잘라 낸 모습입니다. 물 높이 차이는 잘 보이게 키웠습니다. 치수로 쓸 수 없습니다.'}}
 
@@ -284,7 +284,7 @@ MODELS['4-4.8.7/25']=clos({id:'병행',name:'점고·점축 병행공법',at:23,
  const w=(x0,x1,f,c,end)=>a({k:9,c,z:[.02,2.99],end,al:.42,dyn:t=>rc(x0,f(t),x1,357)});w(-170,135,()=>HI,'#5FA6A8',-170);w(135,353,lv,'#58A0B4');w(353,640,()=>LO,'#4E93BE',640);
  MODELS['4-5.9.1/22']={VOL:4,K:.02,X0:235,Y0:357,LEN:3.3,ISO:[-.36,.26],ISOP:[-.26,.3],PARTS:[],LAB:[],BODY:B,N:3,MS:3600,FLOW:()=>1,
  STEPS:[['물이 낮은 쪽 문을 연다','물고기가 갑실로 들어옵니다. 원문 그림의 왼쪽 장면입니다.'],['문을 닫고 갑실에 물을 채운다','갑실의 물이 높은 쪽과 같아집니다. 원문 그림에는 없고, 두 장면 사이를 이은 것입니다.'],['물이 높은 쪽 문을 연다','물고기가 높은 쪽으로 나갑니다. 원문 그림의 오른쪽 장면입니다.']],
- NAMES:[['물이 높은 쪽',-160,56,'l'],['물이 낮은 쪽',630,199,'r'],['갑실',256,380]],
+ NAMES:[['물이 높은 쪽',-160,56,'l'],['물이 낮은 쪽',630,168,'r'],['갑실',256,380]],
  BOX:[[-170,400],[640,400],[-170,40],[640,180],[147,10],[365,10]],INFO:'<p class="m3-sum">수위의 변화가 심하고 이용하는 물고기의 종이 다양할 때 시공합니다. 은어, 숭어처럼 헤엄치는 힘이 큰 물고기는 물론 웅어, 황복 등도 이용할 수 있습니다.</p>',GOTO:[['5.9.1?at=19','갑문식 어도'],['5.9.1?at=7','통선겸용 갑문식 어도']],
  SRC:'문의 자리와 물 높이는 원문 [그림 5.9.3]의 두 장면을 따랐고, 물고기는 그림에서 머리가 향한 쪽으로 움직입니다. 색, 앞뒤 폭, 문이 움직이는 모습은 이해를 돕기 위해 넣은 것이며 치수로 쓸 수 없습니다.'}}}
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
@@ -379,7 +379,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 /* ---- 카메라 ---- */
 const S={yaw:0,pit:0,zoom:1,peel:0,len:.02,px:0,py:0,t:0,ph:0};
-let W=1,H=1,sel=0,M,Mi,cam,anim=0,raf=0,busy=false;
+let W=1,H=1,LB=1,sel=0,M,Mi,cam,anim=0,raf=0,busy=false;
 const ISO=()=>{const v=W<620?MD.ISOP:MD.ISO;return{yaw:v[0],pit:v[1]}};
 const mul=(a,b)=>{const o=Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
 const F=1/Math.tan(.24);
@@ -391,7 +391,7 @@ function view(){const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pit),s
  let d;for(let i=0;i<4;i++){d=5;const q=box.map(p=>{const v=p.map((t,k)=>t-T[k]);return[dot(v,R),dot(v,U),dot(v,D)]});for(const[a,b,c]of q)d=Math.max(d,c+Math.abs(a)*F/(asp*mx),c+Math.abs(b)*F/my);
   const mm=k=>{const t=q.map(v=>v[k]/(d-v[2]));return(Math.min(...t)+Math.max(...t))/2*d},ox=mm(0),oy=mm(1);for(let k=0;k<3;k++)T[k]+=R[k]*ox+U[k]*oy}
  d/=S.zoom;
- const pan=d/F,t=T.map((v,i)=>v-R[i]*S.px*pan*asp+U[i]*(S.py-(WT&&H<420?-.05:.02))*pan*-1);
+ const pan=d/F,t=T.map((v,i)=>v-R[i]*S.px*pan*asp+U[i]*(S.py-(H<420?-.05:.02))*pan*-1);
  cam=t.map((v,i)=>v+D[i]*d);
  const vm=[R[0],U[0],D[0],0,R[1],U[1],D[1],0,R[2],U[2],D[2],0,-dot(R,cam),-dot(U,cam),-dot(D,cam),1],n=Math.max(.3,d-22),f=d+30;
  M=mul([F/asp,0,0,0,0,F,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],vm);Mi={R,U,D,asp}}
@@ -402,7 +402,7 @@ const prj=(x,y,z)=>{const c=[0,1,3].map(r=>M[r]*x+M[4+r]*y+M[8+r]*z+M[12+r]);ret
 
 /* ---- 번호 ---- */
 const labs=$('labs'),lead=$('lead'),NS='http://www.w3.org/2000/svg';
-for(const l of LAB){const b=document.createElement('button');b.type='button';b.className='lab';b.tabIndex=-1;b.innerHTML=l[0]+'<span>'+PARTS[l[0]-1][1]+'</span>';b.onclick=()=>pick(l[0]);labs.append(b);l.b=b;
+for(const l of LAB){const b=document.createElement('button');b.type='button';b.className='lab';b.tabIndex=-1;b.innerHTML=l[0]+'<span>'+PARTS[l[0]-1][1]+'</span>';b.onclick=()=>{if(performance.now()-dragT>400)pick(l[0])};labs.append(b);l.b=b;
  const g=document.createElementNS(NS,'g'),ln=document.createElementNS(NS,'line'),c=document.createElementNS(NS,'circle');c.setAttribute('r',2.6);g.append(ln,c);lead.append(g);l.g=g}
 const tag=(t,c)=>{const e=document.createElement('div');e.className=c;const m=/^(외측|내측)(\(.+)$/.exec(t);e.textContent=m?m[1]:t;if(m){const i=document.createElement('span');i.className='m3-more';i.textContent=m[2];e.append(i)}labs.append(e);return e};
 const sides=(MD.SIDE||[]).map((d,i)=>[tag(d[0],'side'),...d.slice(1,3),i?d[3]||.8:.4,i]),names=(MD.NAMES||[]).map(d=>[tag(d[0],'side name'),...d.slice(1)]),nums=(MD.NUMS||[]).map(d=>[tag(d[0],'m3-no'),...d.slice(1)]);
@@ -429,24 +429,27 @@ function draw(){raf=0;if(dead||!gl||gl.isContextLost())return;if(ST)tick();view(
  for(const l of LAB){const hide=l[6]&&W<620&&l[0]!==sel;l.b.hidden=hide;if(hide){l.g.style.display='none';continue}const b=BODY[l[5]],z=zz(b)[0]+.02,o=oy(b)[0],a=prj(X(l[1]),Y(l[2])+o,z),q=prj(X(l[3]),Y(l[4])+o,z);if(l[6]&&W<620){q[0]=a[0]-34;q[1]=a[1]-48}   /* 좁은 화면: 이름표가 표시를 가리지 않게 위로 */
   put.push({l,a,q:[q[0],q[1]],own:l[1]===l[3]&&l[2]===l[4]})}
  for(let n=0;n<40;n++)for(let i=0;i<put.length;i++)for(let j=i+1;j<put.length;j++){const A=put[i].q,B=put[j].q,dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||.01,m=r*2+3;if(d<m){const k=(m-d)/2/d;A[0]-=dx*k;A[1]-=dy*k;B[0]+=dx*k;B[1]+=dy*k}}
- for(const{l,a,q}of put){const on=l[0]===sel;q[0]=Math.max(r+4,Math.min(W-r-4,q[0]));q[1]=Math.max(r+4,Math.min(H-r-4,q[1]));
+ for(const{l,a,q}of put){const on=l[0]===sel;q[0]=Math.max(r+4,Math.min(W-r-4,q[0]));q[1]=Math.max(r+4,Math.min(LB-r-4,q[1]));
   l.b.classList.toggle('on',on);l.b.style.opacity=sel&&!on?.75:1;l.g.setAttribute('class',on?'on':sel?'off':'');
   const ln=l.g.firstChild,c=l.g.lastChild,far=Math.hypot(a[0]-q[0],a[1]-q[1])>r;l.g.style.display=far?'':'none';ln.setAttribute('x1',q[0]);ln.setAttribute('y1',q[1]);ln.setAttribute('x2',a[0]);ln.setAttribute('y2',a[1]);c.setAttribute('cx',a[0]);c.setAttribute('cy',a[1]);
   const w=on?l.b.offsetWidth:r*2,x=Math.max(4,Math.min(W-w-4,q[0]-r));l.b.style.transform=`translate(${x}px,${q[1]-r}px)`}
  for(const[e,x,y,al]of names){const q=prj(X(x),Y(y),.02),w=e.offsetWidth,lx=Math.max(4,Math.min(W-w-4,q[0]-(al==='l'?0:al==='r'?w:w/2)));e.style.transform=`translate(${lx}px,${q[1]-11}px)`;e.style.opacity=S.len>.5?1:0}
- for(const[e,x,y,at]of nums){const q=prj(X(x),Y(y),.02);e.style.transform=`translate(${q[0]-e.offsetWidth/2}px,${q[1]-e.offsetHeight/2}px)`;e.style.opacity=S.len>.5&&S.t>=at?1:0}
+ const np=[];   /* 층 번호: 겹치면 옆으로 한 칸 비키고, 그래도 겹치면 감춘다 */
+ for(const[e,x,y,at]of nums){const q=prj(X(x),Y(y),.02),w=e.offsetWidth,h=e.offsetHeight,cl=()=>np.some(p=>Math.abs(p[0]-q[0])<w&&Math.abs(p[1]-q[1])<h*.95);let hid=S.len<=.5||S.t<at;if(cl()){q[0]+=w+5;if(cl())hid=true}if(!hid||S.t<at)np.push(q);e.style.transform=`translate(${q[0]-w/2}px,${q[1]-h/2}px)`;e.style.opacity=hid?0:1}
  for(const[e,x,y,dz,rt]of sides){const q=prj(X(x),Y(y),-LEN*S.len*dz),w=e.offsetWidth,lx=Math.max(6,Math.min(W-w-6,q[0]-(rt?w:0))),ly=q[1]-12,cl=put.some(({q:c})=>c[0]>lx-r-2&&c[0]<lx+w+r+2&&c[1]>ly-r&&c[1]<ly+24+r);e.style.transform=`translate(${lx}px,${ly}px)`;e.style.opacity=cl||WT&&(rt?S.yaw<-.95:S.yaw>.6)?0:(WT?1:1-S.peel)*(S.len>.5?1:0)}
- if((WT&&S.peel>.5||ST)&&!still&&!busy)req()}   /* 물이 흐르는 동안만 계속 그린다 */
+ if((WT&&S.peel>.5||ST)&&!still&&!busy&&(to!=null||performance.now()-woke<20000))req()}   /* 움직이는 동안만 계속 그린다: 손대지 않은 채 20초가 지나면 물결도 멈춰 배터리를 아낀다 */
+let woke=0;
+function wake(){woke=performance.now();req()}
 function req(){if(!raf)raf=requestAnimationFrame(draw)}
-function halt(){cancelAnimationFrame(anim);busy=false;if(ST)req()}
+function halt(){cancelAnimationFrame(anim);busy=false;woke=performance.now();if(ST)req()}
 /* ---- 차례대로 움직이기: S.t(0~N)를 to까지 한 단계에 MS씩 보낸다 ---- */
-let to=null,last=0,seen=-1;
-function tick(){const now=performance.now(),d=Math.min(100,now-last)/1000;last=now;if(!still)S.ph+=d*MD.FLOW(S.t);if(to!=null){S.t=Math.min(to,S.t+d*1000/MD.MS);if(S.t>=to)to=null}stepUI()}
-function play(n){if(still){S.t=n;to=null}else to=n;seen=-1;req()}
+let to=null,last=0,seen=-1,own=0,back=0;   /* own: 재생하는 동안 읽는 이가 목록을 직접 밀었다 → 목록을 끌어오지 않는다. back: 단추를 누르면 지금 단계로 되돌아온다 */
+function tick(){const now=performance.now(),d=Math.min(100,now-last)/1000;last=now;if(!still)S.ph+=d*MD.FLOW(S.t);if(to!=null){S.t=Math.min(to,S.t+d*1000/MD.MS);woke=now;if(S.t>=to)to=null}stepUI()}
+function play(n){if(still){S.t=n;to=null}else to=n;seen=-1;back=own;own=0;wake()}
 function stepUI(){const c=Math.ceil(S.t-1e-6),id=c*2+(to!=null?1:0);if(id===seen)return;const old=seen>>1;seen=id;
  $('bPeel').textContent=to!=null?'멈춤':S.t>=ST?'다시 보기':'재생';$('pv').disabled=S.t<=0;$('nx').disabled=S.t>=ST;
  $('hint').textContent=MD.SAY?MD.SAY(S.t):c?`${String.fromCharCode(0x245F+c)} ${MD.STEPS[c-1][0]}`:HINT;
- for(const li of list.children){const on=+li.dataset.n===c;li.classList.toggle('on',on);if(on)li.firstChild.setAttribute('aria-current','step');else li.firstChild.removeAttribute('aria-current');if(on&&c!==old&&old>=0)show(li)}}
+ for(const li of list.children){const on=+li.dataset.n===c;li.classList.toggle('on',on);if(on)li.firstChild.setAttribute('aria-current','step');else li.firstChild.removeAttribute('aria-current');if(on&&!own&&(back||c!==old&&old>=0)){back=0;show(li)}}}
 function go(to,ms=700){halt();if(still||ms===0){Object.assign(S,to);req();return}const from={...S},t0=performance.now();busy=true;
  const step=t=>{if(dead)return;const u=Math.min(1,(t-t0)/ms),e=u<.5?4*u**3:1-(-2*u+2)**3/2;for(const k in to)S[k]=from[k]+(to[k]-from[k])*e;if(u===1)busy=false;draw();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 
@@ -456,28 +459,38 @@ const list=$('list');
 list.innerHTML=ST?MD.STEPS.map(([t,d],i)=>`<li data-n="${i+1}"><button type="button"><span class="m3-n">${i+1}</span>${t}</button><div class="m3-d"><p>${d}</p></div></li>`).join(''):PARTS.map(([n,t,c,d,s,g])=>`<li data-n="${n}"><button type="button" aria-expanded="false"><span class="m3-n">${n}</span>${t}<span class="m3-sw" style="background:${c}"></span></button><div class="m3-d" hidden><p>${d}</p>${s?`<p class="muted">${s}</p>`:''}${g.map(link).join('')}</div></li>`).join('');
 list.onclick=e=>{const b=e.target.closest('li>button'),n=b&&+b.parentNode.dataset.n;if(!b)return;if(ST){S.t=n-1;play(n)}else pick(n)};
 const show=li=>{const p=$('panel'),y=li.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-8;if(p.scrollTo&&!still)p.scrollTo({top:y,behavior:'smooth'});else p.scrollTop=y};
+for(const t of['pointerdown','wheel'])$('panel').addEventListener(t,()=>{own=1},{passive:true});
 function pick(n){sel=n===sel?0:n;for(const li of list.children){const on=+li.dataset.n===sel;li.classList.toggle('on',on);li.firstChild.setAttribute('aria-expanded',on);li.lastChild.hidden=!on;
   if(on)show(li)}
- $('hint').hidden=!ST;req()}
+ $('hint').hidden=!ST;wake()}
 
 /* ---- 돌리기·확대·누르기 ---- */
-const pts=new Map();let moved=0,pin=0,mid=null;
+const pts=new Map();let drag=0,multi=0,pin=0,mid=null,at0=null,dragT=-1e9;
 const press=(a,b)=>{$('bIso').setAttribute('aria-pressed',a);$('bFront').setAttribute('aria-pressed',b)};
-cv.onpointerdown=e=>{halt();if(WT&&S.peel!==+isOn())go({peel:+isOn()},3200*Math.abs(S.peel-isOn()));cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pin=0;mid=null;cv.classList.add('drag')};
-cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
- if(pts.size===1){if(moved<6)return;press(false,false);S.yaw=Math.max(-1.1,Math.min(1.1,S.yaw-dx*.007));S.pit=Math.max(0,Math.min(1.4,S.pit+dy*.007))}
- else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pin)zoom(d/pin);if(mid){S.px+=(m[0]-mid[0])/W*2;S.py-=(m[1]-mid[1])/H*2;lim()}pin=d;mid=m}
- req()};
-cv.onpointerup=cv.onpointercancel=e=>{const tap=e.type==='pointerup'&&pts.size===1&&moved<6;pts.delete(e.pointerId);pin=0;mid=null;if(!pts.size)cv.classList.remove('drag');if(tap){const r=cv.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n>0)pick(n);else if(sel)pick(sel)}};
+/* 번호표 위에서 시작해도 그림이 돌아가도록 번호표 층(labs)에서도 받는다 */
+function down(e){if(e.pointerType==='mouse'&&e.button)return;halt();if(WT&&S.peel!==+isOn())go({peel:+isOn()},3200*Math.abs(S.peel-isOn()));
+ const lab=e.target!==cv;if(!lab)grab(e);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){drag=multi=0;at0=[e.clientX,e.clientY,lab]}else multi=drag=1;pin=0;mid=null;cv.classList.add('drag')}
+function grab(e){try{cv.setPointerCapture(e.pointerId)}catch(x){}}
+function move(e){const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];
+ if(pts.size===1){if(multi)return;   /* 두 손가락 뒤에 남은 한 손가락으로는 돌리지 않는다 */
+  if(!drag){if(Math.hypot(e.clientX-at0[0],e.clientY-at0[1])<(e.pointerType==='mouse'?5:10))return;drag=1;if(at0[2])grab(e);pts.set(e.pointerId,[e.clientX,e.clientY]);return}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);press(false,false);S.yaw=Math.max(-1.1,Math.min(1.1,S.yaw-dx*.007));S.pit=Math.max(0,Math.min(1.4,S.pit+dy*.007))}
+ else{pts.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pin)zoomAt(d/pin,m[0],m[1]);if(mid){S.px+=(m[0]-mid[0])/W*2;S.py-=(m[1]-mid[1])/H*2;lim()}pin=d;mid=m}
+ wake()}
+function drop(e){if(!pts.has(e.pointerId))return;const tap=e.type==='pointerup'&&pts.size===1&&!drag&&!at0[2];pts.delete(e.pointerId);pin=0;mid=null;if(pts.size)return;cv.classList.remove('drag');if(drag)dragT=performance.now();
+ if(tap){const r=cv.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n>0)pick(n);else if(sel)pick(sel)}}
+for(const x of[cv,labs]){x.addEventListener('pointerdown',down);x.addEventListener('pointermove',move);x.addEventListener('pointerup',drop);x.addEventListener('pointercancel',drop)}
 const lim=()=>{const m=Math.max(0,S.zoom-1)*1.0;S.px=Math.max(-m,Math.min(m,S.px));S.py=Math.max(-m,Math.min(m,S.py))};
-function zoom(k){S.zoom=Math.max(1,Math.min(5,S.zoom*k));lim();req()}
-cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W*2-1,y=1-(e.clientY-r.top)/H*2,z0=S.zoom;zoom(Math.exp(-e.deltaY*.0015));const k=S.zoom/z0;S.px=x-(x-S.px)*k;S.py=y-(y-S.py)*k;lim()};
+function zoom(k){S.zoom=Math.max(1,Math.min(5,S.zoom*k));lim();wake()}
+/* 손가락(커서)이 있는 자리를 붙잡고 확대 */
+function zoomAt(q,cx,cy){const r=cv.getBoundingClientRect(),x=(cx-r.left)/W*2-1,y=1-(cy-r.top)/H*2,z0=S.zoom;zoom(q);const k=S.zoom/z0;S.px=x-(x-S.px)*k;S.py=y-(y-S.py)*k;lim()}
+$('stage').onwheel=e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)};
 function hit(sx,sy){if(ST)return 0;const x=sx/W*2-1,y=1-sy/H*2,{R,U,D,asp}=Mi,d=[0,1,2].map(i=>R[i]*x*asp/F+U[i]*y/F-D[i]);let best=1e9,n=0;
  for(const b of BODY){if(b.k===9||b.on||MD.THRU&&MD.THRU.includes(sel)&&b.ground)continue;const z=zz(b),oo=oy(b);for(let i=b.v0;i<b.v0+b.vn;i+=3){const g=o=>{const y=V[(i+o)*7+1],t=V[(i+o)*7+2];return[V[(i+o)*7],y+(y<oo[1]?oo[0]:0),z[0]+(z[1]-z[0])*t]},a=g(0),e1=g(1).map((v,k)=>v-a[k]),e2=g(2).map((v,k)=>v-a[k]),
   h=[d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]],det=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(det<1e-9)continue;
   const s=cam.map((v,k)=>v-a[k]),u=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/det;if(u<0||u>1)continue;const q=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]],v=(d[0]*q[0]+d[1]*q[1]+d[2]*q[2])/det;if(v<0||u+v>1)continue;
   const t=(e2[0]*q[0]+e2[1]*q[1]+e2[2]*q[2])/det;if(t>.01&&t<best){best=t;n=b.p}}}return n}
-cv.onkeydown=e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(k){e.preventDefault();press(false,false);S.yaw=Math.max(-1.1,Math.min(1.1,S.yaw+k[0]));S.pit=Math.max(0,Math.min(1.4,S.pit+k[1]));req()}else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8)};
+cv.onkeydown=e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(k){e.preventDefault();press(false,false);S.yaw=Math.max(-1.1,Math.min(1.1,S.yaw+k[0]));S.pit=Math.max(0,Math.min(1.4,S.pit+k[1]));wake()}else if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8)};
 $('zi').onclick=()=>zoom(1.35);$('zo').onclick=()=>zoom(1/1.35);
 /* 층 벗기기(방조제)·문 열기(배수갑문) */
 const act=on=>{const b=$('bPeel');b.setAttribute('aria-pressed',on);b.textContent=ACT[on?1:0];if(ACT[2]){$('hint').textContent=on?ACT[2]:HINT;$('hint').hidden=!on}};
@@ -485,12 +498,12 @@ const home={zoom:1,px:0,py:0};
 $('bIso').onclick=()=>{press(true,false);if(!WT&&!ST)act(false);go({...ISO(),...home,peel:WT?+isOn():0})};
 $('bFront').onclick=()=>{press(false,true);if(!WT&&!ST)act(false);go({yaw:0,pit:0,...home,peel:WT?+isOn():0})};
 const isOn=()=>$('bPeel').getAttribute('aria-pressed')==='true';
-if(ST){$('nx').onclick=()=>play(Math.min(ST,Math.floor(S.t+1e-6)+1));$('pv').onclick=()=>{to=null;S.t=Math.max(0,Math.ceil(S.t-1e-6)-1);seen=-1;req()};
+if(ST){$('nx').onclick=()=>play(Math.min(ST,Math.floor(S.t+1e-6)+1));$('pv').onclick=()=>{to=null;S.t=Math.max(0,Math.ceil(S.t-1e-6)-1);seen=-1;back=own;own=0;wake()};
  for(const b of root.querySelectorAll('.m3-group .btn'))b.onclick=()=>{const k=b.dataset.k;if(k===key)return;sw(k);const n=root.querySelector(`.m3-group [data-k="${k}"]`);if(n)n.focus({preventScroll:true})}}
 $('bPeel').onclick=()=>{if(ST){if(to!=null){to=null;seen=-1;req();return}if(S.t>=ST)S.t=0;play(ST);return}const on=!isOn();act(on);if(WT){go({peel:on?1:0},still?0:3200);return}press(!on,false);go({peel:on?1:0,...home,...(on?{yaw:MD.PEEL[0],pit:MD.PEEL[1]}:ISO())},1100)};
 
 /* ---- 크기 맞춤·처음 펼치기 ---- */
-function size(){if(dead)return;const r=$('stage').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);draw()}
+function size(){if(dead)return;const r=$('stage').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);const tl=root.querySelector('.m3-tools');/* 좁은 화면에서는 번호표가 단추 밑으로 들어가지 않게 */LB=W<620&&tl&&tl.offsetTop>H/2?tl.offsetTop:H;draw()}
 let ro=null;if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe($('stage'))}else window.addEventListener('resize',size);
 size();go({...ISO(),len:1},1300);if(ST&&!still)setTimeout(()=>{if(!dead&&S.t===0&&to==null)play(ST)},1700);if(!ok&&ST)stepUI();
 return()=>{dead=true;cancelAnimationFrame(anim);cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',size);const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}

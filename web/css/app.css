@@ -1258,6 +1258,7 @@ details.present > summary .pt small { margin-left: 0; }
 .model3d { background: var(--surface); }
 .m3 { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 372px; }
 .m3 [hidden] { display: none !important; }
+.m3-stage, .m3-labs, .m3-labs .lab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* 번호표에서 시작한 두 손가락이 쪽 전체를 키우지 않게 */
 .m3-stage { position: relative; overflow: hidden; background: linear-gradient(#DCE9F2, #F4F6F4 62%, #F1EEE6); }
 .m3-stage canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .m3-stage canvas:focus-visible { outline-offset: -3px; }
@@ -1276,7 +1277,7 @@ details.present > summary .pt small { margin-left: 0; }
 .m3-labs .side { display: block; position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 700; color: #1d5a86; white-space: nowrap; text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; }
 .m3-labs .name { color: var(--ink); }
 .m3-labs .m3-no { position: absolute; left: 0; top: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1; color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; transition: opacity .2s; }
-.m3-hint { position: absolute; left: 14px; right: 14px; top: 12px; margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); pointer-events: none; }
+.m3-hint { position: absolute; left: 14px; right: 14px; top: 12px; margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff; pointer-events: none; }
 .m3-tools { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .m3-tools .btn { pointer-events: auto; padding: 0 14px; white-space: nowrap; }
 .m3-tools .btn[aria-pressed="true"] { background: var(--primary-5); border-color: var(--primary); color: var(--primary-dk); font-weight: 700; }
@@ -1329,8 +1330,12 @@ details.present > summary .pt small { margin-left: 0; }
 }
 @media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {   /* 눕힌 폰: 그림 옆에 목록 */
   .m3 { grid-template: minmax(0, 1fr) / minmax(0, 58fr) minmax(0, 42fr); }
+  .m3 { padding-left: env(safe-area-inset-left); }   /* 카메라 자리 */
+  .m3-tools { bottom: max(10px, env(safe-area-inset-bottom)); }
+  .m3-tools .btn { font-size: min(0.9375rem, 16px); padding: 0 9px; }
   .m3-panel { border-top: 0; border-left: 1px solid var(--line); padding-right: max(8px, env(safe-area-inset-right)); }
 }
+@media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) { .m3-st .m3-zoom { display: none; } }
 @media (max-width: 700px) { .figcard.has3d > figcaption { flex-wrap: wrap; } .figcard.has3d > figcaption strong { flex-basis: 100%; } }
 @media (max-width: 480px) { .m3-st .m3-zoom { display: none; } .m3-play { gap: 5px; } .m3-play [data-m="bPeel"] { min-width: 5rem; } }   /* 단계 단추를 넣을 자리 — 크기는 두 손가락으로 */
 @media (max-width: 400px) { .m3-tools { gap: 5px; } .m3-tools .btn { font-size: min(0.9375rem, 16px); padding: 0 8px; } .m3-tools .btn.sq { width: 42px; font-size: 20px; } .m3-zoom { gap: 5px; } }   /* 좁은 폰·큰 글자에서도 단추가 한 줄에 */
