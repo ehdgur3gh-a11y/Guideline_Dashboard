@@ -1,6 +1,7 @@
 /* 3D로 보기: 원문 단면 그림을 입체로 돌려 보고, 부위를 누르면 이름·설명·관련 절이 나온다.
    '3D로 보기'를 누를 때만 app.js가 불러온다(외부 라이브러리 없음, WebGL). 단면 좌표는 원문 그림(2배 크기)의 화소 자리.
-   길이 방향 모양·색·무늬·물 높이는 이해를 돕는 것 — 치수가 아니다. 새 그림은 MODELS에 더하고 app.js의 HAS_3D에 적는다. */
+   길이 방향 모양·색·무늬·물 높이는 이해를 돕는 것 — 치수가 아니다. 새 그림은 MODELS에 더하고 app.js의 HAS_3D에 적는다.
+   세 가지: 층 벗기기(방조제·방수제·표면차수벽 댐), 문 여닫기(배수갑문, WATER), 차례대로 움직이기(N단계: 끝막이 공법·통선문·갑문식 어도). */
 window.KRC_3D=(()=>{'use strict';
 /* 배수갑문 덩어리: q=옆에서 본 단면(좌표는 원문 그림 2배 크기의 화소), plan=위에서 본 평면[x화소, 폭방향 z], y=[위, 아래], z=[앞, 뒤](폭 방향),
    mv 1=문과 함께 오르내림, 2=아래 끝만 오르내림(와이어로프). 반 칸 · 언주 · 한 칸 · 언주 · 반 칸 */
@@ -117,9 +118,178 @@ LAB: [[1,630,465,700,520,1],[2,690,430,690,430,2],[3,628,303,628,303,3],[4,822,3
 SIDE:[['바다 쪽',-40,270],['담수호 쪽',2215,372]],
 BOX:[[-60,548],[2230,548],[-60,300],[2230,400],[825,80],[1025,80]],ACT:['층 벗기기','층 덮기',''],PEEL:[.42,.62],
 SRC:'단면 모양은 원문 [그림 4.4.1]을 따라 그렸습니다. 길이 방향 모양, 재료의 색과 무늬, 물 높이는 이해를 돕기 위해 넣은 것이며 치수로 쓸 수 없습니다.'}};
+/* ---- 층을 벗겨 보는 그림 둘 더: 표면차수벽 댐·방수제. 좌표는 원문 그림의 화소 자리 그대로(K=.02) ----
+   on:1 = 그 부위를 골랐을 때만 그리는 표시(점·높이·비탈). LAB의 일곱째 값 1 = 좁은 화면에서는 골랐을 때만 번호를 보인다 */
+Object.assign(MODELS,{
+'1-4.3.2/9':{
+VOL:1,K:.02,X0:560,Y0:378,LEN:11,ISO:[-.6,.36],ISOP:[-.46,.48],
+PARTS:[
+[1,'프린스','#7C8791','차수벽과 기초지반을 물이 새지 않게 잇고, 기초 그라우트의 캡 역할을 합니다. 차수벽과 제체에서 오는 하중을 지반으로 전하는 철근콘크리트 구조물로, 차수벽의 주춧돌입니다.','',[['4.3.5','프린스의 설계']]],
+[2,'불투수죤(죤1)','#A9764F','주변이음이 벌어지거나 차수벽에 균열이 생겼을 때, 새어 드는 물에 고운 흙이 섞이게 하여 누수를 줄이는 보조 역할을 합니다.','',[['4.3.6?at=131','불투수죤(죤1']]],
+[3,'콘크리트 차수벽','#C9CED2','저수지 물의 흐름을 막는 철근콘크리트 슬라브입니다. 변형을 받아들일 수 있도록 주변이음, 수축이음, 시공이음을 둡니다.','',[['4.3.7','표면 차수벽의 설계']]],
+[4,'차수벽지지죤(죤2)','#E0BE4E','차수벽을 바로 뒤에서 받칩니다. 물이 조금 통하는 층으로 만들어, 균열이나 지수판 결함으로 새는 물을 댐체 손상 없이 안전하게 통과시킵니다.','',[['4.3.6?at=70','차수벽 지지죤']]],
+[5,'선택죤(죤3A)','#C68A4B','차수벽지지죤의 재료가 암석의 큰 틈으로 씻겨 들어가지 않게 막습니다. 중심코아형 댐의 필터죤과 같은 역할입니다.','',[['4.3.6?at=8','선택죤']]],
+[6,'주암석재료 축조죤(죤3B)','#8F9AA3','댐체에 작용하는 외력을 대부분 맡아 차수벽을 고르게 받칩니다. 침하와 변형이 작도록 입도와 재질이 좋은 암석으로 쌓습니다.','',[['4.3.6?at=107','죤3B']]],
+[7,'보조암석재료 축조죤(죤3C)','#B7A98F','외력을 직접 받지 않아 재료를 고르는 데 여유가 있습니다. 비교적 굵은 돌로 쌓으며 물이 잘 통합니다.','',[['4.3.6?at=121','죤3C']]],
+[8,'파라페트 월','#5B7C99','댐마루의 상류 끝에 세우는 옹벽입니다. 물결이 댐을 넘지 않게 하고 저수공간을 확보합니다.','',[['4.3.6?at=155','파라페트 월']]],
+[9,'환경친화죤','#6E9E4F','하류 비탈면에 조경식재 등을 하여 주변 환경과 어울리게 하는 부분입니다.','',[['4.3.6?at=142','환경친화죤']]]],
+BODY:[
+{p:0,k:7,f:0,c:'#B9A88C',q:[-40,355,154,355,209,378.5,277.5,377,327,373,332,378,1130,378,1130,425,-40,425]},
+{p:2,k:3,f:.8,q:[154,355,201,310,308,310,240,369,209,369,209,378.5]},
+{p:1,k:8,f:.68,q:[209,369,240,369,256,355,277.5,377,209,378.5]},
+{p:3,k:8,f:.58,q:[256,355,542,106,548,108.5,260,359]},
+{p:4,k:2,f:.44,q:[260,359,548,108.5,548,105,589,105,277.5,377]},
+{p:5,k:1,f:.3,q:[277.5,377,589,105,636,105,327,373]},
+{p:6,k:0,f:.14,q:[327,373,636,105,665.5,105,725.5,159.5,661.5,159.5,586,378,332,378]},
+{p:7,k:0,f:0,q:[661.5,159.5,725.5,159.5,962,378,586,378]},
+{p:8,k:8,f:.58,q:[541,72,548.5,72,548.5,108.5,541,106.5]},
+{p:9,k:4,f:.3,q:[901,321,960,321,1018,378,962,378]},
+{p:-1,k:9,f:0,c:'#5FA6A8',q:[-40,150,491.5,150,308,310,201,310,154,355,-40,355]}],
+LAB:[[1,236,373,236,404,2],[2,205,338,205,338,1],[3,372,254,330,216,3],[4,460,200,460,200,4],[5,434,262,434,262,5],[6,500,330,500,330,6],[7,745,315,745,315,7],[8,545,85,500,62,8],[9,962,345,1010,300,9]],
+SIDE:[['저수지(상류)',-25,128],['하류',1115,340,.3]],
+BOX:[[-40,425],[1130,425],[-40,150],[1130,378],[545,72],[660,105]],ACT:['층 벗기기','층 덮기',''],PEEL:[.42,.62],
+SRC:'단면 모양은 원문 [그림 4.3.1]을 따라 그렸습니다. 번호, 길이 방향 모양, 재료의 색과 무늬, 물 높이는 이해를 돕기 위해 넣은 것이며 치수로 쓸 수 없습니다.'},
+'4-7.3.1/2':{
+VOL:4,K:.02,X0:550,Y0:225,LEN:10,ISO:[-.6,.42],ISOP:[-.46,.54],
+PARTS:[
+[1,'호안습지','#7FA05A','그림에서 물가 바깥의 낮은 바닥입니다. 갈대 등이 자라면 파랑의 영향을 줄여 주므로 여유고를 정할 때 고려합니다.','',[['7.4.2','여유고']]],
+[2,'수변지역','#A8B86B','그림에서 호안습지와 앞비탈기슭 사이입니다. 친수환경을 만들기 위해 수변공원이나 수변지역, 호안습지를 계획합니다.','',[['7.1.1','방수제가 갖추어야 할 조건']]],
+[3,'앞비탈','#D08A55','그림에서 앞비탈기슭부터 앞비탈머리까지, 물 쪽 비탈입니다.','본문에는 이 이름을 따로 설명한 글이 없습니다.',[['7.6.4','피복공']]],
+[4,'앞비탈기슭','#D08A55','그림에서 물 쪽 비탈이 끝나는 아래 모서리입니다. 노선을 정할 때는 비탈 기슭에서 제외지를 충분히 두어, 유수의 침식으로 제방이 위험해지는 것을 막습니다.','',[['7.1.2?at=7','둑비탈 기슭']]],
+[5,'외측피복공','#77808A','유수와 파랑의 영향을 받는 쪽을 덮습니다. 일반적으로 사석공, 돌망태공, 블록공 등으로 합니다.','',[['7.6.4','피복공']]],
+[6,'소단','#A9A08F','비탈면이 무너지거나 미끄러지고 물이 새는 것을 막고 기초를 안정시키려고 비탈 중간에 두는 턱입니다. 폭은 2~3m로 합니다.','',[['7.5.2','소단']]],
+[7,'앞비탈머리','#D08A55','그림에서 앞비탈과 둑마루가 만나는 위 모서리입니다.','본문에는 이 이름을 따로 설명한 글이 없습니다.',[['7.5.1','둑마루 폭']]],
+[8,'둑마루폭','#C4B79C','계획홍수량을 기준으로 정하며 최소 3.0m 이상으로 합니다. 도로를 함께 두면 도로 기준의 최소 폭을 확보합니다.','',[['7.5.1','둑마루 폭']]],
+[9,'뒷비탈머리','#D08A55','그림에서 둑마루와 뒷비탈이 만나는 위 모서리입니다.','본문에는 이 이름을 따로 설명한 글이 없습니다.',[['7.5.1','둑마루 폭']]],
+[10,'내측피복공','#6E9E4F','유수와 파랑의 영향을 받지 않는 쪽을 덮습니다. 식생공으로 떼붙임이나 씨앗 뿜어붙이기 등을 합니다.','',[['7.6.4','피복공']]],
+[11,'도로','#565C63','둑마루와 도로를 나누어 두는 복단면형의 도로 자리입니다. 도로를 둑마루에 두는 형식은 단일단면형입니다.','',[['7.3.2','방수제 형식']]],
+[12,'뒷비탈','#D08A55','그림에서 뒷비탈머리부터 뒷비탈기슭까지, 농지 쪽 비탈입니다.','본문에는 이 이름을 따로 설명한 글이 없습니다.',[['7.6.4','피복공']]],
+[13,'뒷비탈기슭','#D08A55','그림에서 농지 쪽 비탈이 끝나는 아래 모서리입니다.','원문 그림에는 ‘뒷비탈시슭’으로 적혀 있습니다.',[['7.1.2','방수제 노선선정시 고려사항']]],
+[14,'내부개답지','#B9CB7A','그림에서 방수제 안쪽(제내지)의 땅입니다.','본문의 이 절에는 따로 설명한 글이 없습니다.',[['7.1.1','방수제가 갖추어야 할 조건']]],
+[15,'기초공','#2F6E8F','지반매트를 씁니다. 지반에 놓이는 제체를 보강하고, 지반과 성토 또는 사석 사이에서 하중을 나누어 줍니다.','',[['7.6.3','기초지반매트']]],
+[16,'성토공(제체)','#D9C08F','방수제의 몸체입니다. 제체 안에 점성토 코어를 쓰지 않으므로 제체 자체로 침투에 안전해야 합니다.','그림에는 이름이 없고 본문 설명에 나오는 부분입니다.',[['7.5','방수제 표준단면']]],
+[17,'관리수위','#3E8FA8','평상시에 유지하는 담수호 수위입니다. 침투수 해석에서도 검토하는 수위입니다.','',[['5.3.7','관리수위'],['7.6.5','침투수 해석']]],
+[18,'계획홍수위','#2F7DBB','둑마루 표고를 정하는 데 필요한 홍수 때 수위입니다. 담수호에 접한 구간은 담수호의 계획홍수위(100년 2일)를 씁니다.','',[['7.4.1','계획홍수위']]],
+[19,'여유고','#A8452F','계획홍수위 위로 더 두는 높이입니다. 홍수 때 풍파와 배수(背水) 등으로 물이 잠시 높아지는 데 대비합니다.','',[['7.4.2','여유고']]],
+[20,'제방고','#A8452F','그림에서 기초 바닥부터 둑마루까지의 높이입니다.','본문에는 이 이름을 따로 설명한 글이 없습니다.',[['7.4','방수제 둑마루 표고']]]],
+BODY:[
+{p:0,k:7,f:0,c:'#B9A88C',q:[-60,254,136,254,176,228,259,228,259,231,1013,231,1013,228,1160,228,1160,276,-60,276]},
+{p:1,k:4,f:0,q:[-60,251,135,251,136,254,-60,254]},
+{p:2,k:4,f:0,q:[135,251,175,225,259,225,259,228,176,228,136,254]},
+{p:14,k:4,f:0,q:[1013,225,1160,225,1160,228,1013,228]},
+{p:15,k:5,f:0,q:[259,225,1013,225,1013,231,259,231]},
+{p:16,k:3,f:.22,q:[338,225,537.5,92,604,92,655,126,796,126,856,166,920,166,1006,225]},
+{p:5,k:0,f:.5,q:[259,225,298,198,338,198,453,122,492,122,338,225]},
+{p:6,k:3,f:.5,q:[453,119,492,119,492,122,453,122]},
+{p:8,k:3,f:.42,q:[545,87,604,87,604,92,537.5,92]},
+{p:10,k:4,f:.5,q:[604,87,655,121,655,126,604,92]},
+{p:11,k:6,f:.5,q:[655,121,796,121,796,126,655,126]},
+{p:10,k:4,f:.5,q:[796,121,856,161,856,166,796,126]},
+{p:6,k:3,f:.5,q:[856,161,920,161,920,166,856,166]},
+{p:10,k:4,f:.5,q:[920,161,1013,225,1006,225,920,166]},
+{p:-1,k:9,f:0,c:'#5FA6A8',q:[-60,225,175,225,135,251,-60,251]},
+{p:3,on:1,k:8,f:0,q:[259,221,298,194,338,194,453,115,492,115,545,83,545,87,492,119,453,119,338,198,298,198,259,225]},
+{p:4,on:1,k:8,f:0,q:[253,217,265,217,265,226,253,226]},
+{p:7,on:1,k:8,f:0,q:[539,80,551,80,551,88,539,88]},
+{p:9,on:1,k:8,f:0,q:[598,80,610,80,610,88,598,88]},
+{p:12,on:1,k:8,f:0,q:[604,83,656,117,797,117,857,157,921,157,1013,221,1013,225,920,161,856,161,796,121,655,121,604,87]},
+{p:13,on:1,k:8,f:0,q:[1007,217,1019,217,1019,226,1007,226]},
+{p:17,on:1,k:8,f:0,q:[-60,223,177,223,175,225.5,-60,225.5]},
+{p:18,on:1,k:9,f:0,q:[-60,141,424,141,338,198,298,198,259,225,175,225,135,251,-60,251]},
+{p:19,on:1,k:8,z:[-.05,.1],q:[404,87,409,87,409,141,404,141]},
+{p:19,on:1,k:8,z:[-.05,.1],q:[392,84,545,84,545,87,392,87]},
+{p:20,on:1,k:8,z:[-.08,-.01],q:[575,87,581,87,581,225,575,225]}],
+LAB:[[1,50,252,50,284,1],[2,205,226,205,262,2],[3,395,160,345,122,15,1],[4,259,222,240,190,16,1],[5,372,185,372,185,6],[6,472,119,455,84,7],[7,545,84,515,52,17,1],[8,574,88,574,50,8],[9,604,84,635,52,18,1],[10,826,142,850,110,11],[11,725,122,725,86,10],[12,966,190,985,150,19,1],[13,1013,220,1035,186,20,1],[14,1090,226,1090,262,3],[15,780,228,780,266,4],[16,665,180,665,180,5],[17,60,224,60,196,21],[18,190,141,190,110,22,1],[19,406,112,372,90,23,1],[20,578,160,540,160,25,1]],
+SIDE:[['제외지',-45,170],['제내지',1145,195,.35]],
+BOX:[[-60,276],[1160,276],[-60,190],[1160,205],[545,60],[610,60]],ACT:['층 벗기기','층 덮기',''],PEEL:[.42,.62],
+SRC:'단면 모양과 이름은 원문 [그림 7.3.1]을 따라 그렸습니다. 번호, 길이 방향 모양, 덮은 층의 두께, 색과 무늬는 이해를 돕기 위해 넣은 것이며 치수로 쓸 수 없습니다.'}});
+
+/* ---- 차례대로 움직이는 그림(N단계, MS=한 단계 시간). t는 0~N ----
+   dyn(t)=그때그때 바뀌는 단면, off(t,ph)=[오른쪽, 아래]로 옮긴 화소, show(t)=보일 때, bk=뒤쪽 비탈(위 1에 대한 거리), end=물에서 끝면을 남길 x */
+{const cl=x=>Math.max(0,Math.min(1,x)),ss=(t,a,b)=>{const u=cl((t-a)/(b-a));return u*u*(3-2*u)},lp=(a,b,u)=>a+(b-a)*u,rc=(x0,y0,x1,y1)=>[x0,y0,x1,y0,x1,y1,x0,y1];
+/* 반평면 a·x+b·y ≤ c 로 자르기 */
+const cut=(p,a,b,c)=>{const o=[];p.forEach((q,i)=>{const r=p[(i+1)%p.length],d=a*q[0]+b*q[1]-c,e=a*r[0]+b*r[1]-c;if(d<=0)o.push(q);if(d<0!==e<0&&d!==e){const u=d/(d-e);o.push([lp(q[0],r[0],u),lp(q[1],r[1],u)])}});return o};
+const GO3=[['4-4.8.7/9','점고'],['4-4.8.7/17','점축'],['4-4.8.7/25','병행']];
+/* 끝막이 공법: m=쌓는 방법, crest=제체 마루, wl=물 높이, bed=바닥보호공 윗선, gl·gr=바깥 지반선, el·er=제체 끝(위 x), hs=수평으로 쌓는 높이, ls·rs=옆으로 쌓는 위 x */
+const clos=o=>{const{crest:c,wl,bed}=o,n=bed.length,low=bed.map((p,i)=>{const a=bed[Math.max(0,i-1)],b=bed[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[p[0]-(b[1]-a[1])/l*10,p[1]+(b[0]-a[0])/l*10]});
+ const sl=.34,sr=-.333,fx=(xe,s,y)=>xe+s*(y-c),by=x=>{for(let i=1;i<n;i++)if(x<=bed[i][0]){const a=bed[i-1],b=bed[i];return lp(a[1],b[1],(x-a[0])/(b[0]-a[0]))}return bed[n-1][1]};
+ const foot=(xe,s)=>{for(let y=c;y<300;y+=.5)if(y>=by(fx(xe,s,y)))return[fx(xe,s,y),y];return[xe,c]},L=foot(o.el,sl),R=foot(o.er,sr),mid=bed.filter(p=>p[0]>L[0]+1&&p[0]<R[0]-1);
+ const reg=[[o.el,c],L,...mid,R,[o.er,c]],nl=o.ls.length-1,nr=o.rs.length-1,nh=o.hs.length-1,N=nh+Math.max(nl,nr);
+ const h=(t,i)=>cl(t-i),lf=(t,i)=>cl((t-nh)*nl/Math.max(nl,nr,1)-i),rf=(t,i)=>cl(t-nh-i),flat=p=>p.length>2?p.flat():null;
+ const B=[{p:0,k:7,c:'#B9A88C',z:[0,7],q:[...o.gl,...low,...o.gr,[760,300],[-30,300]].flat()},{p:0,k:0,c:'#7F8A84',z:[0,5.6],q:[...bed,...[...low].reverse()].flat()},
+  {p:0,k:3,c:'#D3BC8C',z:[0,2],bk:.62,by:c,q:[[-30,c],[o.el,c],L,...bed.filter(p=>p[0]<L[0]-1).reverse(),low[0],...[...o.gl].reverse()].flat()},
+  {p:0,k:3,c:'#D3BC8C',z:[0,2],bk:.62,by:c,q:[[760,c],[o.er,c],R,...bed.filter(p=>p[0]>R[0]+1),low[n-1],...o.gr].flat()}],NUMS=[],lay=(i,dyn)=>B.push({p:0,k:0,c:i%2?'#857B6D':'#C2B7A4',z:[0,2],bk:.62,by:c,dyn});
+ for(let i=0;i<nh;i++){const a=o.hs[i],b=o.hs[i+1];lay(i,t=>{const f=h(t,i);return f<.02?null:flat(cut(cut(reg,0,1,a),0,-1,-lp(a,b,f)))});NUMS.push([i+1,o.nx,(a+b)/2+(i?0:-4),i+.75])}
+ const top=nh?o.hs[nh]:400,side=(xs,s,d,f,ny,every)=>{for(let i=0;i<xs.length-1;i++){const a=xs[i],b=xs[i+1];lay(i,t=>{const u=f(t,i);if(u<.02)return null;const e=lp(a,b,u);return flat(cut(cut(cut(reg,0,1,top),-d,d*s,-d*(a-s*c)),d,-d*s,d*(e-s*c)))});NUMS.push([i+1,fx((a+b)/2,s,ny),ny,nh+(i+.8)*every])}};
+ side(o.ls,sl,1,lf,o.ny,Math.max(nl,nr)/Math.max(nl,1));side(o.rs,sr,-1,rf,o.ny,1);
+ /* 지금 쌓인 끝 */
+ const edge=(xs,f,t)=>{let x=xs[0];for(let i=0;i<xs.length-1;i++)x=lp(x,xs[i+1],f(t,i));return x},lev=t=>{let y=999;for(let i=0;i<nh;i++)if(t>i)y=lp(o.hs[i],o.hs[i+1],h(t,i));return y};
+ const xl=t=>nl?edge(o.ls,lf,t):o.el,xr=t=>nr?edge(o.rs,rf,t):o.er;
+ if(o.truck){const tk=(q,z,cc,k=8)=>B.push({p:0,k,c:cc,z,q,off:t=>[xl(t)-216,0]});const w=x=>Array.from({length:12},(_,j)=>[x+6.5*Math.cos(j*Math.PI/6),c-6.5+6.5*Math.sin(j*Math.PI/6)]).flat();
+  tk([124,46,124,33,130,25,141,25,141,46],[.45,1.45],'#C0503A');tk([124.5,40,124.5,33,130,26.5,136,26.5,136,38],[.44,1.46],'#BFD9E6');tk(rc(124,46,210,50),[.5,1.4],'#3A444D');tk([141,44,150,16,212,38,208,45],[.42,1.48],'#D9A441');
+  for(const x of[133,183,198])for(const z of[[.42,.62],[1.28,1.48]])tk(w(x),z,'#2B3036')}
+ /* 물: 앞(잘린 면)은 바깥 물, 뒤는 안쪽 물. 사이의 물매가 수위차 */
+ const drop=t=>lp(o.dh[0],o.dh[1],t/N),spd=t=>lp(o.v[0],o.v[1],t/N),ends=t=>{const a=fx(xl(t),sl,wl),b=fx(xr(t),sr,wl);return[a,b]};
+ return{VOL:4,K:.02,X0:365,Y0:c+60,LEN:7,ISO:[-.42,.36],ISOP:[-.32,.44],PARTS:[],LAB:[],STEPS:[],BODY:B,N,MS:o.ms,NUMS,FLOW:spd,
+ SEA(t,Q){const[a,b]=ends(t),d=drop(t),hz=z=>wl+d*ss(z,.5,4.6),top=x=>Math.min(by(x),c+Math.max(0,x-xl(t))/sl,c+Math.max(0,xr(t)-x)/-sr,lev(t)),zs=[0,.5,1,1.5,2,2.5,3,3.5,4,4.6,7];
+  const sheet=(x0,x1)=>{for(let i=0;i+1<zs.length;i++)Q([[x0,hz(zs[i]),zs[i]],[x1,hz(zs[i]),zs[i]],[x1,hz(zs[i+1]),zs[i+1]],[x0,hz(zs[i+1]),zs[i+1]]],[0,1,0])};
+  const still=()=>{sheet(-29,a);sheet(b,759);for(let i=0;i+1<zs.length;i++){const e=(x,n,y=wl+45)=>Q([[x,y,zs[i]],[x,y,zs[i+1]],[x,hz(zs[i+1]),zs[i+1]],[x,hz(zs[i]),zs[i]]],[n,0,0]);e(-29,-1);e(759,1)}},
+  run=()=>{sheet(a,b);const m=60;for(let j=0;j<m;j++){const x=lp(a,b,j/m),y=lp(a,b,(j+1)/m);Q([[x,Math.max(wl,top(x)),0],[y,Math.max(wl,top(y)),0],[y,wl,0],[x,wl,0]],[0,0,1])}};
+  return[[still,0],[run,1]]},
+ NAMES:o.names,SAY:o.say,BOX:[[-30,o.low],[760,o.low],[-30,c-(o.truck?48:0)],[760,c]],GROUP:GO3,
+ INFO:`<h3>${o.name}</h3><p>${o.desc}</p><table class="m3-cmp"><thead><tr><th scope="col">공법</th><th scope="col">조류속</th><th scope="col">안팎 수위차</th></tr></thead><tbody>${[['점고','작아짐','큼'],['점축','큼','작음']].map(r=>`<tr${r[0]===o.id?' class="on"':''}><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}<tr${o.id==='병행'?' class="on"':''}><th scope="row">병행</th><td colspan="2">두 공법의 장점을 섞음</td></tr></tbody></table><h4>이런 때 맞습니다</h4><ul>${o.use.map(x=>`<li>${x}</li>`).join('')}</ul>`,
+ GOTO:[[`4.8.7?at=${o.at}`,o.link],['4.8.3','끝막이 단면'],['4.8.5','끝막이 구간 유속계산']],
+ SRC:`단면과 쌓는 차례는 원문 [그림 ${o.fig}]을 따라 그렸고, 그림에 있는 데까지만 쌓습니다. 앞뒤로 본 모양, 물의 빠르기와 높이 차이, 색은 본문의 크고 작음만 나타낸 것이며 치수로 쓸 수 없습니다.`}};
+const nm=(x1,y1,x2,y2,x3,y3,x4,y4)=>[['제체',x1,y1],['제체',x2,y2],['기초지반',x3,y3],['바닥보호공',x4,y4]];
+MODELS['4-4.8.7/9']=clos({id:'점고',name:'점고 공법(High sill method)',at:7,link:'점고 공법',fig:'4.8.11',ms:1300,low:262,crest:12,wl:35,el:92,er:626,nx:255,ny:0,ls:[92],rs:[626],hs:[214,187.5,163,139.5,115.5,91.5],dh:[3,30],v:[1.5,.55],
+ bed:[[81,53],[111,66],[130,80],[150,102],[165,122],[180,141],[195,165],[210,188],[220,202],[232,210],[245,213],[262,213],[285,210],[310,203],[330,193],[350,179],[370,163],[390,151],[410,145],[440,141],[470,139],[500,134],[520,129],[535,122],[550,106],[565,90],[580,78],[600,68],[610,64],[630,59],[660,57]],gl:[[-30,47],[10,49],[45,54]],gr:[[700,64.5],[760,64.5]],
+ names:nm(30,30,690,30,70,120,560,150),desc:'축조재료를 수평으로 쌓아 올립니다. 조류를 고르게 나눌 수 있어 조류속은 줄지만, 안팎 수위차가 커서 지반세굴 등의 위험이 큽니다.',use:['개당 크기가 큰 축조재료를 구하기 어려울 때','공법을 적용할 구간의 기초지반이 양호할 때','사석 바지선 이용 등 해상작업 조건이 유리할 때'],
+ say:t=>t<.02?'아래에서 위로 수평하게 쌓습니다':`${Math.ceil(t-1e-6)}층 / 그림의 5층 — 물살은 약해지고 수위차는 커집니다`});
+MODELS['4-4.8.7/17']=clos({id:'점축',name:'점축 공법(Deep sill method)',at:15,link:'점축 공법',fig:'4.8.12',ms:850,low:310,crest:64,wl:87,el:90,er:617,nx:0,ny:112,hs:[400],ls:[90,115,141,166,192,214],rs:[617,592,567,543,518,493,469,443,418],dh:[3,9],v:[1.5,4.2],truck:1,
+ bed:[[80,104],[110,117],[130,133],[150,155],[165,175],[180,196],[195,222],[207,243],[218,255],[232,261],[250,263],[270,261],[290,257],[315,248],[335,236],[355,219],[372,207],[395,198],[420,193],[450,190],[480,187],[505,181],[520,175],[535,163],[550,148],[565,136],[580,125],[600,116],[620,111],[650,108]],gl:[[-30,99],[10,101],[45,106]],gr:[[690,116],[760,116]],
+ names:nm(30,82,690,82,70,170,560,200),desc:'끝막이 구간 양쪽 기슭에서 열린 구간을 점차 좁혀 갑니다. 조류속이 큰 대신 안팎 수위차는 작습니다.',use:['육상작업 조건이 유리할 때','공법을 적용할 구간의 기초지반 세굴 위험이 클 때','개당 크기가 큰 축조재료를 구하기 쉬울 때','1차 단면 시공 뒤 바로 성토재를 시공해야 할 때'],
+ say:t=>t<.02?'양쪽에서 가운데로 좁혀 갑니다':'양쪽에서 좁힐수록 물살이 빨라지고, 수위차는 작습니다'});
+MODELS['4-4.8.7/25']=clos({id:'병행',name:'점고·점축 병행공법',at:23,link:'병행공법',fig:'4.8.13',ms:800,low:305,crest:47,wl:71,el:96,er:656,nx:264,ny:88,hs:[259,231,206,181,156,131],ls:[96,123,148,175,201,228],rs:[656,628,602,575,549,523,497,470,444],dh:[3,16],v:[1.5,2.4],
+ bed:[[86,90],[115,102],[135,118],[150,131],[170,155],[187,180],[203,206],[217,231],[228,246],[240,254],[258,258],[280,257],[305,250],[330,240],[350,227],[370,214],[388,203],[410,192],[430,187],[460,183],[490,180],[520,174],[545,167],[560,158],[575,141],[590,126],[605,115],[620,108],[640,100],[660,95],[690,93]],gl:[[-30,85],[10,86],[45,90]],gr:[[720,102],[760,102]],
+ names:nm(30,66,715,66,70,155,590,190),desc:'점고식과 점축식 공법의 장점을 섞은 공법입니다. 그림에서는 먼저 바닥을 수평으로 쌓아 올린 뒤 양쪽에서 좁혀 갑니다.',use:['대규모 방조제 끝막이 공사','육·해상 장비로 축조재료를 나르기 좋을 때'],
+ say:t=>t<.02?'먼저 수평으로, 다음에 양쪽에서 쌓습니다':t<=5?`수평으로 ${Math.ceil(t-1e-6)}층 / 5층`:'이제 양쪽에서 좁혀 갑니다'});
+
+/* 통선문 통과 순서 */
+{const SEA=272,IN=322,lv=t=>lp(SEA,IN,ss(t,3.05,3.95)),o1=t=>ss(t,.05,.9)-ss(t,2.05,2.9),o2=t=>ss(t,4.05,4.9),sx=t=>lp(lp(-85,525,ss(t,1,2)),1010,ss(t,5,6)),B=[],a=o=>B.push({p:0,...o}),z=1.5;
+ a({k:7,c:'#B9A88C',z:[0,3.5],q:rc(-190,373,1130,452)});a({k:8,c:'#A7ACA8',z:[0,3],q:rc(262,352,795,373)});a({k:8,c:'#C3C6C8',z:[3,3.5],q:rc(150,236,905,373)});
+ for(const[x,f]of[[246,o1],[811,o2]]){a({k:8,c:'#B4B9BC',z:[2.86,3.55],q:rc(x-28,14,x+28,373)});a({k:8,c:'#8E9FB0',z:[0,3.55],q:rc(x-34,2,x+34,22)});
+  const up=t=>[0,-222*f(t)];a({k:8,c:'#2F7DBB',z:[.04,2.86],q:rc(x-7,250,x+7,373),off:up});for(const y of[250,290,330,367])a({k:8,c:'#25638F',z:[.04,2.86],q:rc(x-16,y,x+16,y+6),off:up});
+  for(const w of[.8,2.2])a({k:8,c:'#3A444D',z:[w,w+.04],dyn:t=>rc(x-1.5,22,x+1.5,251-222*f(t))})}
+ /* 배수관: 갑실 바닥에서 내측으로. 배수할 때만 물방울이 지나간다 */
+ a({k:8,c:'#6B747B',z:[-.03,.3],q:[738,345,764,345,764,394,834,394,834,362,860,362,860,420,738,420]});a({k:8,c:'#3F6F8C',z:[-.05,.1],q:[743,344,759,344,759,399,839,399,839,361,855,361,855,415,743,415]});
+ const way=u=>{u*=235;return u<63?[751,344+u]:u<159?[751+u-63,407]:[847,Math.max(361,407-(u-159))]};
+ for(let i=0;i<6;i++)a({k:8,c:'#BFE6FA',z:[-.08,-.05],q:rc(-5,-5,5,5),off:(t,ph)=>way((ph*.35+i/6)%1),show:t=>t>3.05&&t<3.95});
+ /* 배 */
+ const sh=t=>[sx(t),lv(t)-SEA],hull=(k,w,y)=>({k:8,y,plan:[[-95*k,z-w],[42,z-w],[76*k,z-w*.55],[97*k,z],[76*k,z+w*.55],[42,z+w],[-95*k,z+w]],off:sh});
+ a({...hull(.94,.38,[282,294]),c:'#A8452F'});a({...hull(1,.44,[248,282]),c:'#F1F3F4'});a({k:8,c:'#E8D9B8',z:[z-.28,z+.28],q:rc(-72,222,-10,248),off:sh});a({k:8,c:'#31556E',z:[z-.3,z+.3],q:rc(-66,227,-14,236),off:sh});a({k:8,c:'#C0503A',z:[z-.32,z+.32],q:rc(-76,217,-6,222),off:sh});a({k:8,c:'#3A444D',z:[z-.02,z+.02],q:rc(-43,176,-40,217),off:sh});
+ const w=(x0,x1,f,c,end)=>a({k:9,c,z:[.02,2.99],end,al:.5,dyn:t=>rc(x0,f(t),x1,x0===246?352:373)});w(-190,246,()=>SEA,'#4E93BE',-190);w(246,811,lv,'#4E93BE');w(811,1130,()=>IN,'#5FA6A8',1130);
+ MODELS['4-5.9.3/69']={VOL:4,K:.014,X0:470,Y0:373,LEN:3.5,ISO:[-.36,.3],ISOP:[-.24,.34],PARTS:[],LAB:[],BODY:B,N:6,MS:2400,FLOW:()=>1,
+ STEPS:[['외측문비 여는 시간','선박이 도착하기 전에 문을 열어 외측 수위와 갑실 수위를 같게 합니다. 그래서 통선시간 계산에는 넣지 않습니다.'],['선박의 갑실 입항 시간','선박이 갑실로 들어옵니다. 시간을 계산할 때 갑실 안에서의 선박 속도는 고려하지 않습니다.'],['외측문비 닫는 시간','외측문비를 닫습니다. 통선시간에 들어갑니다.'],['배수시간','갑실의 물을 빼서 내측 수위에 맞춥니다. 급배수 파이프는 선박이 갑실 안에 있을 때만 조작합니다. 통선시간에 들어갑니다.'],['내측문비 여는 시간','갑실과 내측의 수위가 같아지면 내측문비를 엽니다. 통선시간에 들어갑니다.'],['입항시간','선박이 내측으로 들어갑니다.']],
+ NAMES:[['외측(최고수위)',-180,414,'l'],['내측(관리수위)',1122,272,'r'],['외측문비',246,-14],['내측문비',811,-14],['갑실',470,395],['배수관',800,438]],
+ BOX:[[-190,452],[1130,452],[-190,240],[1130,240],[246,-24],[811,-24]],INFO:'<p class="m3-sum"><strong>통선시간(t) = ③ + ④ + ⑤</strong><br>최대 수위차일 때의 시간으로 정합니다.</p>',GOTO:[['5.9.3?at=61','통선시간'],['5.9.3?at=54','문비인양 높이'],['5.9.3?at=79','급배수 시설']],
+ SRC:'순서와 이름은 원문 [그림 5.9.12]와 그 아래 글을 따랐습니다. 원문의 ①·⑤ 화살표는 아래를 가리키지만, 점선으로 그린 문 자리와 ‘여는 시간’이라는 설명에 맞춰 문을 위로 올려 엽니다. 배, 벽, 색은 이해를 돕기 위해 넣었고 앞쪽 벽은 잘라 낸 모습입니다. 물 높이 차이는 잘 보이게 키웠습니다. 치수로 쓸 수 없습니다.'}}
+
+/* 갑문식 어도 */
+{const HI=78,LO=221,r=t=>1-ss(t,1.02,1.35),l=t=>ss(t,2.05,2.4),r0=t=>ss(t,.02,.35)*r(t),lv=t=>lp(LO,HI,ss(t,1.4,1.98)),B=[],a=o=>B.push({p:0,...o});
+ a({k:8,c:'#B9B5AA',z:[0,3.3],q:rc(-170,357,640,400)});a({k:8,c:'#CDD0D0',z:[3,3.3],q:rc(40,40,470,357)});a({k:8,c:'#B4B9BC',z:[0,3.3],q:rc(135,15,160,207)});a({k:8,c:'#B4B9BC',z:[0,3.3],q:rc(353,18,377,208)});
+ for(const[x,y,f]of[[111,191,l],[329,189,r0]]){const up=t=>[0,-164*f(t)];a({k:8,c:'#2F7DBB',z:[.03,2.99],q:rc(x+8,y,x+23.5,356.5),off:up});for(let j=0;j<4;j++)a({k:8,c:'#25638F',z:[.03,2.99],q:rc(x,y+2+j*52,x+8,y+9+j*52),off:up})}
+ const F=[-48,2,-38,-7,-20,-11,-8,-12,0,-22,8,-11,24,-6,36,-2,50,-14,45,1,50,14,34,4,18,8,6,9,-2,17,-10,10,-28,9,-42,6];
+ [[490,300,-30,250,.55,0],[545,205,-95,318,1.15,.05],[590,262,-60,286,1.8,.1],[520,240,-120,240,2.4,.03]].forEach(([x0,x1,x2,y,z,d],i)=>{const f=(t,ph)=>[lp(lp(x0,x1,ss(t,.3+d,.95+d*.3)),x2,ss(t,2.4+d,2.97))+Math.sin(ph*1.1+i*2)*5,y+Math.sin(ph*1.7+i*1.7)*4];
+  a({k:8,c:i%2?'#6F7C93':'#5F6C86',z:[z-.07,z+.07],q:F.map(v=>v*.8),off:f});a({k:8,c:'#1E2630',z:[z-.09,z+.09],q:[-33,-3.5,-29,-3.5,-29,0,-33,0],off:f})});
+ const w=(x0,x1,f,c,end)=>a({k:9,c,z:[.02,2.99],end,al:.42,dyn:t=>rc(x0,f(t),x1,357)});w(-170,135,()=>HI,'#5FA6A8',-170);w(135,353,lv,'#58A0B4');w(353,640,()=>LO,'#4E93BE',640);
+ MODELS['4-5.9.1/22']={VOL:4,K:.02,X0:235,Y0:357,LEN:3.3,ISO:[-.36,.26],ISOP:[-.26,.3],PARTS:[],LAB:[],BODY:B,N:3,MS:3600,FLOW:()=>1,
+ STEPS:[['물이 낮은 쪽 문을 연다','물고기가 갑실로 들어옵니다. 원문 그림의 왼쪽 장면입니다.'],['문을 닫고 갑실에 물을 채운다','갑실의 물이 높은 쪽과 같아집니다. 원문 그림에는 없고, 두 장면 사이를 이은 것입니다.'],['물이 높은 쪽 문을 연다','물고기가 높은 쪽으로 나갑니다. 원문 그림의 오른쪽 장면입니다.']],
+ NAMES:[['물이 높은 쪽',-160,56,'l'],['물이 낮은 쪽',630,199,'r'],['갑실',256,380]],
+ BOX:[[-170,400],[640,400],[-170,40],[640,180],[147,10],[365,10]],INFO:'<p class="m3-sum">수위의 변화가 심하고 이용하는 물고기의 종이 다양할 때 시공합니다. 은어, 숭어처럼 헤엄치는 힘이 큰 물고기는 물론 웅어, 황복 등도 이용할 수 있습니다.</p>',GOTO:[['5.9.1?at=19','갑문식 어도'],['5.9.1?at=7','통선겸용 갑문식 어도']],
+ SRC:'문의 자리와 물 높이는 원문 [그림 5.9.3]의 두 장면을 따랐고, 물고기는 그림에서 머리가 향한 쪽으로 움직입니다. 색, 앞뒤 폭, 문이 움직이는 모습은 이해를 돕기 위해 넣은 것이며 치수로 쓸 수 없습니다.'}}}
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
-const VS=`attribute vec3 p;attribute vec3 n;attribute float s;uniform mat4 m;uniform vec2 z,oy;uniform float pl;varying vec3 vn;varying vec2 uv;varying float h;
-void main(){float zz=mix(z.x,z.y,p.z);vn=n;uv=pl>.5?(abs(n.y)>.5?vec2(p.x,zz):vec2(s,p.y)):abs(n.z)>.5?p.xy:vec2(s,zz);h=p.y;gl_Position=m*vec4(p.x,p.y+(p.y<oy.y?oy.x:0.),zz,1.);}`;
+const VS=`attribute vec3 p;attribute vec3 n;attribute float s;uniform mat4 m;uniform vec2 z,oy;uniform float pl,ox;varying vec3 vn;varying vec2 uv;varying float h;
+void main(){float zz=mix(z.x,z.y,p.z);vn=n;uv=pl>.5?(abs(n.y)>.5?vec2(p.x,zz):vec2(s,p.y)):abs(n.z)>.5?p.xy:vec2(s,zz);h=p.y;gl_Position=m*vec4(p.x+ox,p.y+(p.y<oy.y?oy.x:0.),zz,1.);}`;
 const FS=`#extension GL_OES_standard_derivatives : enable
 precision highp float;varying vec3 vn;varying vec2 uv;varying float h;uniform vec3 c;uniform float k,dim,sel,al,sm,tm,fl;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
@@ -136,22 +306,25 @@ void main(){vec3 q=c;
  else if(k<7.5)q*=.86+.12*ns(uv*vec2(.7,5.))+.05*h1(floor(uv*30.));
  else if(k<8.5)q*=.95+.06*ns(uv*2.3)+.03*h1(floor(uv*36.));
  else if(k<9.5){if(fl>0.&&abs(vn.y)>.5)q+=fl*.34*smoothstep(.62,.86,ns(vec2(uv.x*1.5-tm*2.2,uv.y*6.)))*smoothstep(4.,7.,uv.x);}
- else q*=.8+.3*abs(fract(uv.y*3.)-.5);
+ else if(k<10.5)q*=.8+.3*abs(fract(uv.y*3.)-.5);
+ else if(abs(vn.y)>.5)q+=.36*smoothstep(.56,.84,ns(vec2(uv.x*4.,uv.y*.9+tm)));
  vec3 n=normalize(vn);float l=sm>.5?.68+.34*max(dot(n,normalize(vec3(-.35,.8,.55))),0.):abs(n.z)>.5?.98:.56+.5*max(dot(n,normalize(vec3(-.35,.9,.3))),0.);
  q*=l;float g=dot(q,vec3(.3,.59,.11));q=mix(q,vec3(.80+.14*g),dim*.86);
  q=mix(q,q*1.08+vec3(.05,.015,0.),sel);
  gl_FragColor=vec4(q*al,al);}`;
-const LV=`attribute vec3 p;uniform mat4 m;uniform vec2 z,oy;void main(){gl_Position=m*vec4(p.x,p.y+(p.y<oy.y?oy.x:0.),mix(z.x,z.y,p.z),1.);gl_Position.z-=.0012*gl_Position.w;}`;
+const LV=`attribute vec3 p;uniform mat4 m;uniform vec2 z,oy;uniform float ox;void main(){gl_Position=m*vec4(p.x+ox,p.y+(p.y<oy.y?oy.x:0.),mix(z.x,z.y,p.z),1.);gl_Position.z-=.0012*gl_Position.w;}`;
 const LF=`precision mediump float;uniform vec4 c;void main(){gl_FragColor=vec4(c.rgb*c.a,c.a);}`;
 
 /** root 안에 그린다. 돌려주는 함수를 부르면 멈추고 그림판을 놓아준다 */
-function open(root,key){
-const MD=MODELS[key],{PARTS,LAB,LEN,ACT,WATER:WT}=MD,X=x=>(x-MD.X0)/100,Y=y=>(MD.Y0-y)/100,HINT='끌면 돌아가고, 부위를 누르면 설명이 나옵니다',BODY=MD.BODY.map(b=>({...b})),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let dead=false;
-root.innerHTML=`<div class="m3-stage" data-m="stage"><canvas data-m="c" tabindex="0" role="img" aria-label="입체 그림. 화살표 키로 돌리고 +, − 키로 크기를 바꿉니다. 부위 설명은 옆 목록에 있습니다."></canvas>
+function open(root,key,onKey){let end;const sw=k=>{end();root.classList.remove('m3-off');end=run(root,k,sw);if(onKey)onKey(k)};end=run(root,key,sw);return()=>end()}
+function run(root,key,sw){
+const MD=MODELS[key],{PARTS,LAB,LEN,ACT=['재생'],WATER:WT,N:ST}=MD,K=MD.K||.01,X=x=>(x-MD.X0)*K,Y=y=>(MD.Y0-y)*K,HINT=MD.N?'끌면 돌아갑니다. 재생을 누르면 차례대로 움직입니다':'끌면 돌아가고, 부위를 누르면 설명이 나옵니다',BODY=MD.BODY.map(b=>({...b})),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let dead=false;
+const link=([i,x])=>`<a class="btn outline" href="#/s/${MD.VOL}-${i}"><span>${i.split('?')[0]} ${x}</span><span aria-hidden="true">›</span></a>`;
+root.innerHTML=`<div class="m3-stage${ST?' m3-st':''}" data-m="stage"><canvas data-m="c" tabindex="0" role="img" aria-label="입체 그림. 화살표 키로 돌리고 +, − 키로 크기를 바꿉니다. 부위 설명은 옆 목록에 있습니다."></canvas>
 <svg class="m3-lead" data-m="lead" aria-hidden="true"></svg><div class="m3-labs" data-m="labs"></div>
 <p class="m3-hint" data-m="hint" aria-live="polite">${HINT}</p>
-<div class="m3-tools"><button class="btn" data-m="bIso" type="button" aria-pressed="true">입체</button><button class="btn" data-m="bFront" type="button" aria-pressed="false">정면</button><button class="btn" data-m="bPeel" type="button" aria-pressed="false">${ACT[0]}</button><span class="m3-zoom"><button class="btn sq" data-m="zo" type="button" aria-label="축소">−</button><button class="btn sq" data-m="zi" type="button" aria-label="확대">+</button></span></div></div>
-<div class="m3-panel" data-m="panel"><ol data-m="list"></ol><p class="m3-src">${MD.SRC}</p></div>`;
+<div class="m3-tools"><button class="btn" data-m="bIso" type="button" aria-pressed="true">입체</button><button class="btn" data-m="bFront" type="button" aria-pressed="false">정면</button>${ST?`<span class="m3-play"><button class="btn sq" data-m="pv" type="button" aria-label="이전 단계">‹</button><button class="btn" data-m="bPeel" type="button"${still?' hidden':''}>재생</button><button class="btn sq" data-m="nx" type="button" aria-label="다음 단계">›</button></span>`:`<button class="btn" data-m="bPeel" type="button" aria-pressed="false">${ACT[0]}</button>`}<span class="m3-zoom"><button class="btn sq" data-m="zo" type="button" aria-label="축소">−</button><button class="btn sq" data-m="zi" type="button" aria-label="확대">+</button></span></div></div>
+<div class="m3-panel" data-m="panel">${MD.GROUP?`<div class="m3-group" role="group" aria-label="공법 고르기">${MD.GROUP.map(([k,t])=>`<button type="button" class="btn" data-k="${k}" aria-pressed="${k===key}">${t}</button>`).join('')}</div>`:''}<ol data-m="list"${ST&&!MD.STEPS.length?' hidden':''}></ol>${MD.INFO?`<div class="m3-info">${MD.INFO}${MD.GOTO.map(link).join('')}</div>`:''}<p class="m3-src">${MD.SRC}</p></div>`;
 const $=i=>root.querySelector(`[data-m="${i}"]`);
 /* ---- 도형 ---- */
 const area=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0)/2;
@@ -171,20 +344,21 @@ function plan(b){let p=b.plan.map(([x,z])=>[X(x),z]);if(area(p)<0)p.reverse();co
   for(const[q,y,ss]of[[a,yb,s],[c,yb,s+l],[c,yt,s+l],[a,yb,s],[c,yt,s+l],[a,yt,s]])V.push(q[0],y,f(q[1]),...n,ss);s+=l;
   E.push(a[0],yt,f(a[1]),c[0],yt,f(c[1]),a[0],yb,f(a[1]),c[0],yb,f(c[1]));
   let t=Math.abs(dir[i]-dir[(i+N-1)%N]);t=Math.min(t,2*Math.PI-t);if(t>.5)E.push(a[0],yt,f(a[1]),a[0],yb,f(a[1]))});
- b.vn=V.length/7-b.v0;b.en=E.length/3-b.e0;b.col=hex(b.c||PARTS[b.p-1][2])}
+ b.vn=V.length/7-b.v0;b.en=E.length/3-b.e0;}
 const V=[],E=[];   /* 면: x,y,앞뒤(0/1),nx,ny,nz,s  선: x,y,앞뒤 */
-for(const b of BODY){if(b.plan){plan(b);continue}let p=[];for(let i=0;i<b.q.length;i+=2)p.push([X(b.q[i]),Y(b.q[i+1])]);if(area(p)<0)p.reverse();
- b.poly=p;b.v0=V.length/7;const t=b.t=tri(p);
+function prism(b,q,V,E){let p=[];for(let i=0;i<q.length;i+=2)p.push([X(q[i]),Y(q[i+1])]);p=p.filter((a,i)=>{const c=p[(i+1)%p.length];return Math.hypot(a[0]-c[0],a[1]-c[1])>1e-5});if(p.length<3)return;if(area(p)<0)p.reverse();
+ const t=tri(p),zk=b.bk?a=>1+b.bk*(Y(b.by)-a[1])/(b.z[1]-b.z[0]):()=>1;   /* 뒤쪽 비탈: 아래로 갈수록 더 뒤로 */
  for(const i of t)V.push(p[i][0],p[i][1],0,0,0,1,0);
- for(let i=0;i<t.length;i+=3)for(const j of[t[i],t[i+2],t[i+1]])V.push(p[j][0],p[j][1],1,0,0,-1,0);
- let s=0;p.forEach((a,i)=>{const c=p[(i+1)%p.length],dx=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dx,dy),n=[dy/l,-dx/l,0],q=[[a,0,s],[c,1,s+l],[c,0,s+l],[a,0,s],[a,1,s],[c,1,s+l]];
-  for(const[pt,z,ss]of q)V.push(pt[0],pt[1],z,...n,ss);s+=l});
- b.vn=V.length/7-b.v0;b.e0=E.length/3;
- p.forEach((a,i)=>{const c=p[(i+1)%p.length];E.push(a[0],a[1],0,c[0],c[1],0,a[0],a[1],1,c[0],c[1],1,a[0],a[1],0,a[0],a[1],1)});
- b.en=E.length/3-b.e0;b.col=hex(b.c||PARTS[b.p-1][2])}
+ for(let i=0;i<t.length;i+=3)for(const j of[t[i],t[i+2],t[i+1]])V.push(p[j][0],p[j][1],zk(p[j]),0,0,-1,0);
+ let s=0;p.forEach((a,i)=>{const c=p[(i+1)%p.length],dx=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dx,dy),n=[dy/l,-dx/l,0],q=[[a,0,s],[c,1,s+l],[c,0,s+l],[a,0,s],[a,1,s],[c,1,s+l]];s+=l;
+  if(b.dyn&&b.k===9&&Math.abs(n[0])>.9&&!(b.end!=null&&Math.abs(a[0]-X(b.end))<1e-4))return;   /* 맞닿은 물 사이에는 벽을 그리지 않는다 */
+  for(const[pt,z,ss]of q)V.push(pt[0],pt[1],z?zk(pt):0,...n,ss)});
+ p.forEach((a,i)=>{const c=p[(i+1)%p.length],za=zk(a);E.push(a[0],a[1],0,c[0],c[1],0,a[0],a[1],za,c[0],c[1],zk(c),a[0],a[1],0,a[0],a[1],za)})}
+for(const b of BODY){b.col=b.c||b.p>0?hex(b.c||PARTS[b.p-1][2]):0;if(b.dyn)continue;if(b.plan){plan(b);continue}b.v0=V.length/7;b.e0=E.length/3;prism(b,b.q,V,E);b.vn=V.length/7-b.v0;b.en=E.length/3-b.e0}
 /* 옆면의 앞뒤 순서를 바깥 법선에 맞춘다 */
-for(let i=0;i<V.length;i+=21){const P=o=>[V[i+o],V[i+o+1],-V[i+o+2]],a=P(0),b=P(7),c=P(14),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
- if(n[0]*V[i+3]+n[1]*V[i+4]+n[2]*V[i+5]<0)for(let k=0;k<7;k++){const t=V[i+7+k];V[i+7+k]=V[i+14+k];V[i+14+k]=t}}
+function wind(V){for(let i=0;i<V.length;i+=21){const P=o=>[V[i+o],V[i+o+1],-V[i+o+2]],a=P(0),b=P(7),c=P(14),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+ if(n[0]*V[i+3]+n[1]*V[i+4]+n[2]*V[i+5]<0)for(let k=0;k<7;k++){const t=V[i+7+k];V[i+7+k]=V[i+14+k];V[i+14+k]=t}}}
+wind(V);
 
 /* 배수갑문의 물·문 높이: 앞 절반은 바닷물이 빠지고, 뒤이어 문이 열린다 */
 const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},u2=()=>WT?sm(.35,1,S.peel):0;
@@ -194,17 +368,17 @@ function water(cols,out){const lo=sm(0,.5,S.peel),op=u2(),v=[],top=cols.map(([x,
  const e=out?top[top.length-1]:top[0];if(out)quad([[e[0],yb,0],[e[0],yb,1],[e[0],e[1],1],[e[0],e[1],0]],[1,0,0]);else quad([[e[0],yb,1],[e[0],yb,0],[e[0],e[1],0],[e[0],e[1],1]],[-1,0,0]);return v}
 /* ---- WebGL ---- */
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});
-let P1,P2,B1,B2,B3;
+let P1,P2,B1,B2,B3,B4;
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
  gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}const a={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n)}return{p,u,a}}
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b}
-function glInit(){gl.getExtension('OES_standard_derivatives');P1=prog(VS,FS);P2=prog(LV,LF);B1=buf(V);B2=buf(E);B3=gl.createBuffer()}
+function glInit(){gl.getExtension('OES_standard_derivatives');P1=prog(VS,FS);P2=prog(LV,LF);B1=buf(V);B2=buf(E);B3=gl.createBuffer();B4=gl.createBuffer()}
 let ok=!!gl;if(gl)try{glInit()}catch(e){ok=false}
 if(!ok){root.classList.add('m3-off');const e=document.createElement('p');e.className='m3-err';e.textContent='이 기기에서는 입체 그림을 그릴 수 없습니다. 부위 설명은 목록에서 볼 수 있습니다.';$('stage').append(e)}
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{if(!dead){glInit();req()}});
 
 /* ---- 카메라 ---- */
-const S={yaw:0,pit:0,zoom:1,peel:0,len:.02,px:0,py:0};
+const S={yaw:0,pit:0,zoom:1,peel:0,len:.02,px:0,py:0,t:0,ph:0};
 let W=1,H=1,sel=0,M,Mi,cam,anim=0,raf=0,busy=false;
 const ISO=()=>{const v=W<620?MD.ISOP:MD.ISO;return{yaw:v[0],pit:v[1]}};
 const mul=(a,b)=>{const o=Array(16).fill(0);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
@@ -222,49 +396,69 @@ function view(){const cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pit),s
  const vm=[R[0],U[0],D[0],0,R[1],U[1],D[1],0,R[2],U[2],D[2],0,-dot(R,cam),-dot(U,cam),-dot(D,cam),1],n=Math.max(.3,d-22),f=d+30;
  M=mul([F/asp,0,0,0,0,F,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0],vm);Mi={R,U,D,asp}}
 const zz=b=>b.z?[-b.z[0]*S.len,-b.z[1]*S.len]:[-(b.f||0)*S.peel*LEN*S.len*.92,-LEN*S.len];
-const oy=b=>b.mv?[WT.UP*u2(),b.mv===2?Y(300):99]:[0,99];   /* 문이 오른 높이, 이 높이보다 아래 점만 움직인다 */
+const mv=b=>b.off?b.off(S.t,S.ph).map((v,i)=>i?-v*K:v*K):[0,0];
+const oy=b=>b.off?[mv(b)[1],99]:b.mv?[WT.UP*u2(),b.mv===2?Y(300):99]:[0,99];   /* 문이 오른 높이, 이 높이보다 아래 점만 움직인다 */
 const prj=(x,y,z)=>{const c=[0,1,3].map(r=>M[r]*x+M[4+r]*y+M[8+r]*z+M[12+r]);return[(c[0]/c[2]*.5+.5)*W,(.5-c[1]/c[2]*.5)*H]};
 
 /* ---- 번호 ---- */
 const labs=$('labs'),lead=$('lead'),NS='http://www.w3.org/2000/svg';
 for(const l of LAB){const b=document.createElement('button');b.type='button';b.className='lab';b.tabIndex=-1;b.innerHTML=l[0]+'<span>'+PARTS[l[0]-1][1]+'</span>';b.onclick=()=>pick(l[0]);labs.append(b);l.b=b;
  const g=document.createElementNS(NS,'g'),ln=document.createElementNS(NS,'line'),c=document.createElementNS(NS,'circle');c.setAttribute('r',2.6);g.append(ln,c);lead.append(g);l.g=g}
-const sea=document.createElement('div'),lake=document.createElement('div');sea.className=lake.className='side';sea.textContent=MD.SIDE[0][0];lake.textContent=MD.SIDE[1][0];labs.append(sea,lake);
+const tag=(t,c)=>{const e=document.createElement('div');e.className=c;const m=/^(외측|내측)(\(.+)$/.exec(t);e.textContent=m?m[1]:t;if(m){const i=document.createElement('span');i.className='more';i.textContent=m[2];e.append(i)}labs.append(e);return e};
+const sides=(MD.SIDE||[]).map((d,i)=>[tag(d[0],'side'),...d.slice(1,3),i?d[3]||.8:.4,i]),names=(MD.NAMES||[]).map(d=>[tag(d[0],'side name'),...d.slice(1)]),nums=(MD.NUMS||[]).map(d=>[tag(d[0],'m3-no'),...d.slice(1)]);
 
-function draw(){raf=0;if(dead||!gl||gl.isContextLost())return;view();
+function draw(){raf=0;if(dead||!gl||gl.isContextLost())return;if(ST)tick();view();
  gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
- const thru=!!(MD.THRU&&MD.THRU.includes(sel)),wat=b=>b.k===9,solid=BODY.filter(b=>!wat(b)&&!(thru&&b.ground)),bind=(P,B,st)=>{gl.useProgram(P.p);gl.bindBuffer(gl.ARRAY_BUFFER,B);for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
+ const thru=!!(MD.THRU&&MD.THRU.includes(sel)),wat=b=>b.k===9,solid=BODY.filter(b=>!wat(b)&&!(thru&&b.ground)&&(!b.on||b.p===sel)&&(!b.show||b.show(S.t))),bind=(P,B,st)=>{gl.useProgram(P.p);gl.bindBuffer(gl.ARRAY_BUFFER,B);for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);
   for(const[n,c,o]of[['p',3,0],['n',3,12],['s',1,24]])if(n in P.a){gl.enableVertexAttribArray(P.a[n]);gl.vertexAttribPointer(P.a[n],c,gl.FLOAT,false,st,o)}gl.uniformMatrix4fv(P.u.m,false,M)};
- const mix=()=>{gl.uniform1f(P1.u.sm,WT?1:0);gl.uniform1f(P1.u.fl,0);gl.uniform1f(P1.u.tm,performance.now()/1000%600)},up=(P,b)=>{const o=oy(b);gl.uniform2f(P.u.oy,o[0],o[1])};
- const face=b=>{const z=zz(b);gl.uniform2f(P1.u.z,z[0],z[1]);up(P1,b);gl.uniform1f(P1.u.pl,b.pl?1:0);gl.uniform3fv(P1.u.c,b.col);gl.uniform1f(P1.u.k,b.k);gl.uniform1f(P1.u.sel,sel&&b.p===sel?1:0);gl.uniform1f(P1.u.dim,sel&&b.p!==sel&&!wat(b)?1:0);gl.uniform1f(P1.u.al,wat(b)?.42*(1-S.peel)*(sel?.5:1):thru&&b.ground?.22:1);gl.drawArrays(gl.TRIANGLES,b.v0,b.vn)};
- bind(P1,B1,28);mix();solid.forEach(face);
- bind(P2,B2,12);for(const b of solid){const z=zz(b),on=sel&&b.p===sel;up(P2,b);gl.uniform2f(P2.u.z,z[0],z[1]);gl.uniform4f(P2.u.c,...(on?[.62,.23,.06,1]:[.09,.13,.19,sel?.28:b.p?.62:.3]));gl.drawArrays(gl.LINES,b.e0,b.en)}
- if(WT){for(const[i,cols]of[[0,WT.IN],[1,WT.OUT]]){const v=water(cols,i);gl.bindBuffer(gl.ARRAY_BUFFER,B3);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);bind(P1,B3,28);mix();gl.uniform1f(P1.u.fl,u2());gl.uniform2f(P1.u.oy,0,99);gl.uniform1f(P1.u.pl,0);gl.uniform2f(P1.u.z,-.02,.02-LEN*S.len);gl.uniform3fv(P1.u.c,hex(WT.C[i]));gl.uniform1f(P1.u.k,9);gl.uniform1f(P1.u.sel,0);gl.uniform1f(P1.u.dim,0);gl.uniform1f(P1.u.al,sel?.22:.5);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,v.length/7);gl.enable(gl.CULL_FACE);gl.depthMask(true)}
+ const mix=()=>{gl.uniform1f(P1.u.sm,WT?1:0);gl.uniform1f(P1.u.fl,0);gl.uniform1f(P1.u.tm,performance.now()/1000%600)},up=(P,b)=>{const o=oy(b);gl.uniform2f(P.u.oy,o[0],o[1]);gl.uniform1f(P.u.ox,mv(b)[0])};
+ const face=b=>{const z=zz(b);gl.uniform2f(P1.u.z,z[0],z[1]);up(P1,b);gl.uniform1f(P1.u.pl,b.pl?1:0);gl.uniform3fv(P1.u.c,b.col);gl.uniform1f(P1.u.k,b.k);gl.uniform1f(P1.u.sel,sel&&b.p===sel?1:0);gl.uniform1f(P1.u.dim,sel&&b.p!==sel&&!wat(b)?1:0);gl.uniform1f(P1.u.al,b.al||(wat(b)?b.on?.5:.42*(1-S.peel)*(sel?.5:1):thru&&b.ground?.22:1));if(!b.dyn)gl.drawArrays(gl.TRIANGLES,b.v0,b.vn)},
+  shape=b=>{const q=b.dyn(S.t),v=[],e=[];if(q){prism(b,q,v,e);wind(v)}return[v,e]},send=(B,v)=>{gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)},still0=solid.filter(b=>!b.dyn),live=solid.filter(b=>b.dyn).map(b=>[b,...shape(b)]).filter(x=>x[1].length);
+ bind(P1,B1,28);mix();still0.forEach(face);for(const[b,v]of live){send(B3,v);bind(P1,B3,28);face(b);gl.drawArrays(gl.TRIANGLES,0,v.length/7)}
+ const edge=b=>{const z=zz(b),on=sel&&b.p===sel;up(P2,b);gl.uniform2f(P2.u.z,z[0],z[1]);gl.uniform4f(P2.u.c,...(on?[.62,.23,.06,1]:[.09,.13,.19,sel?.28:b.p?.62:ST?.4:.3]))};
+ bind(P2,B2,12);for(const b of still0){edge(b);gl.drawArrays(gl.LINES,b.e0,b.en)}for(const[b,,e]of live){send(B4,e);bind(P2,B4,12);edge(b);gl.drawArrays(gl.LINES,0,e.length/3)}
+ if(ST){gl.depthMask(false);for(const b of BODY)if(wat(b)){const[v]=shape(b);if(!v.length)continue;send(B3,v);bind(P1,B3,28);mix();face(b);gl.drawArrays(gl.TRIANGLES,0,v.length/7)}
+  if(MD.SEA){let v;const quad=(q,n)=>{for(const i of[0,1,2,0,2,3])v.push(X(q[i][0]),Y(q[i][1]),q[i][2]/LEN,...n,X(q[i][0]))};
+   for(const[fill,fl]of MD.SEA(S.t,quad)){v=[];fill();wind(v);send(B3,v);bind(P1,B3,28);mix();gl.uniform1f(P1.u.tm,S.ph);gl.uniform2f(P1.u.oy,0,99);gl.uniform1f(P1.u.ox,0);gl.uniform1f(P1.u.pl,0);gl.uniform2f(P1.u.z,0,-LEN*S.len);gl.uniform3fv(P1.u.c,hex('#4E93BE'));gl.uniform1f(P1.u.k,fl?11:9);gl.uniform1f(P1.u.sel,0);gl.uniform1f(P1.u.dim,0);gl.uniform1f(P1.u.al,fl?.6:.5);gl.drawArrays(gl.TRIANGLES,0,v.length/7)}}
+  gl.depthMask(true)}
+ if(WT){for(const[i,cols]of[[0,WT.IN],[1,WT.OUT]]){const v=water(cols,i);gl.bindBuffer(gl.ARRAY_BUFFER,B3);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);bind(P1,B3,28);mix();gl.uniform1f(P1.u.fl,u2());gl.uniform2f(P1.u.oy,0,99);gl.uniform1f(P1.u.ox,0);gl.uniform1f(P1.u.pl,0);gl.uniform2f(P1.u.z,-.02,.02-LEN*S.len);gl.uniform3fv(P1.u.c,hex(WT.C[i]));gl.uniform1f(P1.u.k,9);gl.uniform1f(P1.u.sel,0);gl.uniform1f(P1.u.dim,0);gl.uniform1f(P1.u.al,sel?.22:.5);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,v.length/7);gl.enable(gl.CULL_FACE);gl.depthMask(true)}
   if(thru){bind(P1,B1,28);mix();gl.depthMask(false);for(const b of BODY)if(b.ground){face(b);}gl.depthMask(true)}}
- else if(S.peel<.98){bind(P1,B1,28);mix();gl.depthMask(false);BODY.filter(wat).forEach(face);gl.depthMask(true)}
+ else if(!ST){bind(P1,B1,28);mix();gl.depthMask(false);BODY.filter(b=>wat(b)&&(b.on?b.p===sel:S.peel<.98)).forEach(face);gl.depthMask(true)}
  /* 번호 자리 */
  const r=W<620?12:14,put=[];
- for(const l of LAB){const b=BODY[l[5]],z=zz(b)[0]+.02,o=oy(b)[0],a=prj(X(l[1]),Y(l[2])+o,z),q=prj(X(l[3]),Y(l[4])+o,z);put.push({l,a,q:[q[0],q[1]],own:l[1]===l[3]&&l[2]===l[4]})}
+ for(const l of LAB){const hide=l[6]&&W<620&&l[0]!==sel;l.b.hidden=hide;if(hide){l.g.style.display='none';continue}const b=BODY[l[5]],z=zz(b)[0]+.02,o=oy(b)[0],a=prj(X(l[1]),Y(l[2])+o,z),q=prj(X(l[3]),Y(l[4])+o,z);if(l[6]&&W<620){q[0]=a[0]-34;q[1]=a[1]-48}   /* 좁은 화면: 이름표가 표시를 가리지 않게 위로 */
+  put.push({l,a,q:[q[0],q[1]],own:l[1]===l[3]&&l[2]===l[4]})}
  for(let n=0;n<40;n++)for(let i=0;i<put.length;i++)for(let j=i+1;j<put.length;j++){const A=put[i].q,B=put[j].q,dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy)||.01,m=r*2+3;if(d<m){const k=(m-d)/2/d;A[0]-=dx*k;A[1]-=dy*k;B[0]+=dx*k;B[1]+=dy*k}}
  for(const{l,a,q}of put){const on=l[0]===sel;q[0]=Math.max(r+4,Math.min(W-r-4,q[0]));q[1]=Math.max(r+4,Math.min(H-r-4,q[1]));
   l.b.classList.toggle('on',on);l.b.style.opacity=sel&&!on?.75:1;l.g.setAttribute('class',on?'on':sel?'off':'');
   const ln=l.g.firstChild,c=l.g.lastChild,far=Math.hypot(a[0]-q[0],a[1]-q[1])>r;l.g.style.display=far?'':'none';ln.setAttribute('x1',q[0]);ln.setAttribute('y1',q[1]);ln.setAttribute('x2',a[0]);ln.setAttribute('y2',a[1]);c.setAttribute('cx',a[0]);c.setAttribute('cy',a[1]);
   const w=on?l.b.offsetWidth:r*2,x=Math.max(4,Math.min(W-w-4,q[0]-r));l.b.style.transform=`translate(${x}px,${q[1]-r}px)`}
- for(const[e,x,y,dz,rt]of[[sea,...MD.SIDE[0].slice(1,3),.4,0],[lake,...MD.SIDE[1].slice(1,3),MD.SIDE[1][3]||.8,1]]){const q=prj(X(x),Y(y),-LEN*S.len*dz),w=e.offsetWidth,lx=Math.max(6,Math.min(W-w-6,q[0]-(rt?w:0))),ly=q[1]-12,cl=put.some(({q:c})=>c[0]>lx-r-2&&c[0]<lx+w+r+2&&c[1]>ly-r&&c[1]<ly+24+r);e.style.transform=`translate(${lx}px,${ly}px)`;e.style.opacity=cl||WT&&(rt?S.yaw<-.95:S.yaw>.6)?0:(WT?1:1-S.peel)*(S.len>.5?1:0)}
- if(WT&&S.peel>.5&&!still&&!busy)req()}   /* 물이 흐르는 동안만 계속 그린다 */
+ for(const[e,x,y,al]of names){const q=prj(X(x),Y(y),.02),w=e.offsetWidth,lx=Math.max(4,Math.min(W-w-4,q[0]-(al==='l'?0:al==='r'?w:w/2)));e.style.transform=`translate(${lx}px,${q[1]-11}px)`;e.style.opacity=S.len>.5?1:0}
+ for(const[e,x,y,at]of nums){const q=prj(X(x),Y(y),.02);e.style.transform=`translate(${q[0]-e.offsetWidth/2}px,${q[1]-e.offsetHeight/2}px)`;e.style.opacity=S.len>.5&&S.t>=at?1:0}
+ for(const[e,x,y,dz,rt]of sides){const q=prj(X(x),Y(y),-LEN*S.len*dz),w=e.offsetWidth,lx=Math.max(6,Math.min(W-w-6,q[0]-(rt?w:0))),ly=q[1]-12,cl=put.some(({q:c})=>c[0]>lx-r-2&&c[0]<lx+w+r+2&&c[1]>ly-r&&c[1]<ly+24+r);e.style.transform=`translate(${lx}px,${ly}px)`;e.style.opacity=cl||WT&&(rt?S.yaw<-.95:S.yaw>.6)?0:(WT?1:1-S.peel)*(S.len>.5?1:0)}
+ if((WT&&S.peel>.5||ST)&&!still&&!busy)req()}   /* 물이 흐르는 동안만 계속 그린다 */
 function req(){if(!raf)raf=requestAnimationFrame(draw)}
-function halt(){cancelAnimationFrame(anim);busy=false}
+function halt(){cancelAnimationFrame(anim);busy=false;if(ST)req()}
+/* ---- 차례대로 움직이기: S.t(0~N)를 to까지 한 단계에 MS씩 보낸다 ---- */
+let to=null,last=0,seen=-1;
+function tick(){const now=performance.now(),d=Math.min(100,now-last)/1000;last=now;if(!still)S.ph+=d*MD.FLOW(S.t);if(to!=null){S.t=Math.min(to,S.t+d*1000/MD.MS);if(S.t>=to)to=null}stepUI()}
+function play(n){if(still){S.t=n;to=null}else to=n;seen=-1;req()}
+function stepUI(){const c=Math.ceil(S.t-1e-6),id=c*2+(to!=null?1:0);if(id===seen)return;const old=seen>>1;seen=id;
+ $('bPeel').textContent=to!=null?'멈춤':S.t>=ST?'다시 보기':'재생';$('pv').disabled=S.t<=0;$('nx').disabled=S.t>=ST;
+ $('hint').textContent=MD.SAY?MD.SAY(S.t):c?`${String.fromCharCode(0x245F+c)} ${MD.STEPS[c-1][0]}`:HINT;
+ for(const li of list.children){const on=+li.dataset.n===c;li.classList.toggle('on',on);if(on)li.firstChild.setAttribute('aria-current','step');else li.firstChild.removeAttribute('aria-current');if(on&&c!==old&&old>=0)show(li)}}
 function go(to,ms=700){halt();if(still||ms===0){Object.assign(S,to);req();return}const from={...S},t0=performance.now();busy=true;
  const step=t=>{if(dead)return;const u=Math.min(1,(t-t0)/ms),e=u<.5?4*u**3:1-(-2*u+2)**3/2;for(const k in to)S[k]=from[k]+(to[k]-from[k])*e;if(u===1)busy=false;draw();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 
 
 /* ---- 목록과 설명 ---- */
 const list=$('list');
-list.innerHTML=PARTS.map(([n,t,c,d,s,g])=>`<li data-n="${n}"><button type="button" aria-expanded="false"><span class="m3-n">${n}</span>${t}<span class="m3-sw" style="background:${c}"></span></button><div class="m3-d" hidden><p>${d}</p>${s?`<p class="muted">${s}</p>`:''}${g.map(([i,x])=>`<a class="btn outline" href="#/s/${MD.VOL}-${i}"><span>${i.split('?')[0]} ${x}</span><span aria-hidden="true">›</span></a>`).join('')}</div></li>`).join('');
-list.onclick=e=>{const b=e.target.closest('li>button');if(b)pick(+b.parentNode.dataset.n)};
+list.innerHTML=ST?MD.STEPS.map(([t,d],i)=>`<li data-n="${i+1}"><button type="button"><span class="m3-n">${i+1}</span>${t}</button><div class="m3-d"><p>${d}</p></div></li>`).join(''):PARTS.map(([n,t,c,d,s,g])=>`<li data-n="${n}"><button type="button" aria-expanded="false"><span class="m3-n">${n}</span>${t}<span class="m3-sw" style="background:${c}"></span></button><div class="m3-d" hidden><p>${d}</p>${s?`<p class="muted">${s}</p>`:''}${g.map(link).join('')}</div></li>`).join('');
+list.onclick=e=>{const b=e.target.closest('li>button'),n=b&&+b.parentNode.dataset.n;if(!b)return;if(ST){S.t=n-1;play(n)}else pick(n)};
+const show=li=>{const p=$('panel'),y=li.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-8;if(p.scrollTo&&!still)p.scrollTo({top:y,behavior:'smooth'});else p.scrollTop=y};
 function pick(n){sel=n===sel?0:n;for(const li of list.children){const on=+li.dataset.n===sel;li.classList.toggle('on',on);li.firstChild.setAttribute('aria-expanded',on);li.lastChild.hidden=!on;
-  if(on){const p=$('panel'),y=li.getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop-8;if(p.scrollTo&&!still)p.scrollTo({top:y,behavior:'smooth'});else p.scrollTop=y}}
- $('hint').hidden=true;req()}
+  if(on)show(li)}
+ $('hint').hidden=!ST;req()}
 
 /* ---- 돌리기·확대·누르기 ---- */
 const pts=new Map();let moved=0,pin=0,mid=null;
@@ -278,8 +472,8 @@ cv.onpointerup=cv.onpointercancel=e=>{const tap=e.type==='pointerup'&&pts.size==
 const lim=()=>{const m=Math.max(0,S.zoom-1)*1.0;S.px=Math.max(-m,Math.min(m,S.px));S.py=Math.max(-m,Math.min(m,S.py))};
 function zoom(k){S.zoom=Math.max(1,Math.min(5,S.zoom*k));lim();req()}
 cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W*2-1,y=1-(e.clientY-r.top)/H*2,z0=S.zoom;zoom(Math.exp(-e.deltaY*.0015));const k=S.zoom/z0;S.px=x-(x-S.px)*k;S.py=y-(y-S.py)*k;lim()};
-function hit(sx,sy){const x=sx/W*2-1,y=1-sy/H*2,{R,U,D,asp}=Mi,d=[0,1,2].map(i=>R[i]*x*asp/F+U[i]*y/F-D[i]);let best=1e9,n=0;
- for(const b of BODY){if(b.k===9||MD.THRU&&MD.THRU.includes(sel)&&b.ground)continue;const z=zz(b),oo=oy(b);for(let i=b.v0;i<b.v0+b.vn;i+=3){const g=o=>{const y=V[(i+o)*7+1],t=V[(i+o)*7+2];return[V[(i+o)*7],y+(y<oo[1]?oo[0]:0),z[0]+(z[1]-z[0])*t]},a=g(0),e1=g(1).map((v,k)=>v-a[k]),e2=g(2).map((v,k)=>v-a[k]),
+function hit(sx,sy){if(ST)return 0;const x=sx/W*2-1,y=1-sy/H*2,{R,U,D,asp}=Mi,d=[0,1,2].map(i=>R[i]*x*asp/F+U[i]*y/F-D[i]);let best=1e9,n=0;
+ for(const b of BODY){if(b.k===9||b.on||MD.THRU&&MD.THRU.includes(sel)&&b.ground)continue;const z=zz(b),oo=oy(b);for(let i=b.v0;i<b.v0+b.vn;i+=3){const g=o=>{const y=V[(i+o)*7+1],t=V[(i+o)*7+2];return[V[(i+o)*7],y+(y<oo[1]?oo[0]:0),z[0]+(z[1]-z[0])*t]},a=g(0),e1=g(1).map((v,k)=>v-a[k]),e2=g(2).map((v,k)=>v-a[k]),
   h=[d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]],det=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(det<1e-9)continue;
   const s=cam.map((v,k)=>v-a[k]),u=(s[0]*h[0]+s[1]*h[1]+s[2]*h[2])/det;if(u<0||u>1)continue;const q=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]],v=(d[0]*q[0]+d[1]*q[1]+d[2]*q[2])/det;if(v<0||u+v>1)continue;
   const t=(e2[0]*q[0]+e2[1]*q[1]+e2[2]*q[2])/det;if(t>.01&&t<best){best=t;n=b.p}}}return n}
@@ -288,14 +482,16 @@ $('zi').onclick=()=>zoom(1.35);$('zo').onclick=()=>zoom(1/1.35);
 /* 층 벗기기(방조제)·문 열기(배수갑문) */
 const act=on=>{const b=$('bPeel');b.setAttribute('aria-pressed',on);b.textContent=ACT[on?1:0];if(ACT[2]){$('hint').textContent=on?ACT[2]:HINT;$('hint').hidden=!on}};
 const home={zoom:1,px:0,py:0};
-$('bIso').onclick=()=>{press(true,false);if(!WT)act(false);go({...ISO(),...home,peel:WT?+isOn():0})};
-$('bFront').onclick=()=>{press(false,true);if(!WT)act(false);go({yaw:0,pit:0,...home,peel:WT?+isOn():0})};
+$('bIso').onclick=()=>{press(true,false);if(!WT&&!ST)act(false);go({...ISO(),...home,peel:WT?+isOn():0})};
+$('bFront').onclick=()=>{press(false,true);if(!WT&&!ST)act(false);go({yaw:0,pit:0,...home,peel:WT?+isOn():0})};
 const isOn=()=>$('bPeel').getAttribute('aria-pressed')==='true';
-$('bPeel').onclick=()=>{const on=!isOn();act(on);if(WT){go({peel:on?1:0},still?0:3200);return}press(!on,false);go({peel:on?1:0,...home,...(on?{yaw:MD.PEEL[0],pit:MD.PEEL[1]}:ISO())},1100)};
+if(ST){$('nx').onclick=()=>play(Math.min(ST,Math.floor(S.t+1e-6)+1));$('pv').onclick=()=>{to=null;S.t=Math.max(0,Math.ceil(S.t-1e-6)-1);seen=-1;req()};
+ for(const b of root.querySelectorAll('.m3-group .btn'))b.onclick=()=>{const k=b.dataset.k;if(k===key)return;sw(k);const n=root.querySelector(`.m3-group [data-k="${k}"]`);if(n)n.focus({preventScroll:true})}}
+$('bPeel').onclick=()=>{if(ST){if(to!=null){to=null;seen=-1;req();return}if(S.t>=ST)S.t=0;play(ST);return}const on=!isOn();act(on);if(WT){go({peel:on?1:0},still?0:3200);return}press(!on,false);go({peel:on?1:0,...home,...(on?{yaw:MD.PEEL[0],pit:MD.PEEL[1]}:ISO())},1100)};
 
 /* ---- 크기 맞춤·처음 펼치기 ---- */
 function size(){if(dead)return;const r=$('stage').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width)return;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);draw()}
 let ro=null;if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe($('stage'))}else window.addEventListener('resize',size);
-size();go({...ISO(),len:1},1300);
+size();go({...ISO(),len:1},1300);if(ST&&!still)setTimeout(()=>{if(!dead&&S.t===0&&to==null)play(ST)},1700);if(!ok&&ST)stepUI();
 return()=>{dead=true;cancelAnimationFrame(anim);cancelAnimationFrame(raf);if(ro)ro.disconnect();else window.removeEventListener('resize',size);const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}
 return{open,MODELS}})();
