@@ -420,8 +420,34 @@
     figSize(at || [0.5, 0]);
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
+  /* 3D로 보기(js/model3d.js — 처음 누를 때 받는다): 원문 단면을 입체로 돌려 보고, 부위를 누르면 설명과 관련 절 */
+  const HAS_3D = new Set(['4-4.4.1/5']);
+  let m3Loading = null;
+  function load3d() {
+    if (window.KRC_3D) return Promise.resolve();
+    if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
+    return m3Loading;
+  }
+  function openModel(key, cap, from) {
+    closeDetail(true);
+    Object.assign(detail, { fig: key, z: 0, back: from });
+    const el = document.createElement('div');
+    el.className = 'pdfzoom figzoom model3d';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '3D로 보기');
+    el.innerHTML = `<div class="pz-head"><div class="pp-title"><strong>${esc(cap)}</strong></div>
+        <span class="pp-tools"><button type="button" class="icon-btn" data-act="pz-close" aria-label="3D 보기 닫기">✕</button></span></div>
+      <div class="m3"></div>`;
+    app.appendChild(el);
+    document.documentElement.classList.add('pdf-detail');
+    pushLayer('detail');
+    detail.kill = window.KRC_3D.open(el.querySelector('.m3'), key);
+    el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
+  }
   function closeDetail(quiet) {
     const el = detailEl();
+    if (detail.kill) { detail.kill(); detail.kill = null; }
     if (!el) return;
     el.remove();
     document.documentElement.classList.remove('pdf-detail');
@@ -1084,7 +1110,10 @@
       (texts[bi] = texts[bi] || []).push(...f.texts);
     };
     B.forEach((b, bi) => {
-      if (b.t !== 'p' || !FIGS[`${s.id}/${bi}`]) return;
+      if (!FIGS[`${s.id}/${bi}`]) return;
+      // 표로 짠 그림 바로 앞의 빈 '그림' 자리 = 같은 그림의 선·화살표 조각(6곳): 그림 위에 빈 상자가 하나 더 뜨지 않게
+      if (b.t === 'table') { for (let k = bi - 1; k >= 0 && B[k].t === 'fig' && !B[k].text && !(B[k].texts || []).length; k--) gone.add(k); return; }
+      if (b.t !== 'p') return;
       if (B[bi + 1] && B[bi + 1].t === 'fig') take(bi + 1, bi);
       let first = -1;
       for (let k = bi - 1; k >= 0 && k >= bi - 6; k--) {
@@ -1101,8 +1130,8 @@
     // PC 최대 폭 720px, 두 쪽짜리 흐름도는 높이 1,200px까지(인쇄 크기쯤). 작은 그림은 원래 크기보다 늘리지 않는다
     const max = Math.round(Math.min(720, w, (1200 * w) / h));
     const cap = caption.replace(/\s+/g, ' ').trim();
-    return `<figure class="figcard" data-bi="${bi}"><button type="button" class="figimg" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}" aria-label="${esc(cap)} 크게 보기"><img src="${figSrc(key)}" width="${w}" height="${h}" style="max-width:min(100%,${max}px)" loading="lazy" decoding="async" alt="${esc(cap)}"></button>
-      <figcaption><strong>${hl(cap)}</strong><span class="figbtns"><button type="button" class="btn figbig" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}">크게 보기</button>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${pg}" title="원문 쪽 창에서 이 그림이 있는 쪽을 엽니다">원문 p.${printedOf(s, pg)}</button>` : ''}</span></figcaption>${saved ? '<p class="fignote">원문 PDF에는 비어 있어 한글 원본에서 되살린 그림입니다.</p>' : ''}${extra || ''}</figure>`;
+    return `<figure class="figcard${HAS_3D.has(key) ? ' has3d' : ''}" data-bi="${bi}"><button type="button" class="figimg" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}" aria-label="${esc(cap)} 크게 보기"><img src="${figSrc(key)}" width="${w}" height="${h}" style="max-width:min(100%,${max}px)" loading="lazy" decoding="async" alt="${esc(cap)}"></button>
+      <figcaption><strong>${hl(cap)}</strong><span class="figbtns">${HAS_3D.has(key) ? `<button type="button" class="btn primary fig3d" data-act="fig-3d" data-key="${key}" data-cap="${esc(cap)}">3D로 보기</button>` : ''}<button type="button" class="btn figbig" data-act="fig-zoom" data-key="${key}" data-cap="${esc(cap)}">크게 보기</button>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${pg}" title="원문 쪽 창에서 이 그림이 있는 쪽을 엽니다">원문 p.${printedOf(s, pg)}</button>` : ''}</span></figcaption>${saved ? '<p class="fignote">원문 PDF에는 비어 있어 한글 원본에서 되살린 그림입니다.</p>' : ''}${extra || ''}</figure>`;
   }
   const figSrc = (key) => `fig/${key.split('-')[0]}/${key.replace('/', '_')}.webp`;
   const figTexts = (texts, open, hl) => (texts.length ? `<details class="figtext"${open ? ' open' : ''}><summary>그림 속 글자 ${texts.length}개 보기</summary><ul>${texts.map((t) => `<li>${hl(t)}</li>`).join('')}</ul></details>` : '');
@@ -1901,6 +1930,7 @@
       else { curEntry = ++entrySeq; curDepth = rendered ? curDepth + 1 : 0; try { history.replaceState({ krc: curEntry, depth: curDepth }, ''); } catch (e) { /* 무시 */ } }
     }
     document.documentElement.classList.remove('pdf-modal', 'pdf-detail', 'sheet-open', 'has-hitbar');
+    if (detail.kill) { detail.kill(); detail.kill = null; }   // 열린 3D 그림판을 놓아준다
     // (화면 깊이는 기록마다 curDepth로 적는다)
     if (typeof hash !== 'string' && !(history.state && history.state.layer)) layers.length = 0;   // 앞 화면의 원문 창(폰 전체 화면)·크게 보기는 닫힌다
     // 같은 검색어에서 편 필터·'결과 더 보기'만 바뀐 경우: 맨 위로 튀지 않고, 펴 둔 필터와 초점을 그대로
@@ -2312,6 +2342,14 @@
       if (at != null) { e.preventDefault(); goBlock(parseInt(at, 10) || 0); }
       return;
     }
+    const m3 = e.target.closest('.model3d a[href^="#/"]');
+    if (m3 && !(e.ctrlKey || e.metaKey || e.shiftKey)) {   // 3D 설명의 절 링크: 겹창 기록을 거둔 뒤 이동(시트의 목차 링크와 같다)
+      e.preventDefault();
+      const href = m3.getAttribute('href');
+      closeDetail(true);
+      if (layers[layers.length - 1] === 'detail') { afterPop = () => { location.hash = href; }; dropLayer('detail'); } else location.hash = href;
+      return;
+    }
     const el = e.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
@@ -2470,6 +2508,11 @@
       if (inp) { window.scrollTo(0, 0); inp.focus(); inp.select(); return; }
       focusAfter = '.hero input[name="q"]';
       location.hash = '#/';
+      return;
+    }
+    if (act === 'fig-3d') {
+      const at = location.hash;
+      load3d().then(() => { if (location.hash === at && document.contains(el) && !detailEl()) openModel(el.dataset.key, el.dataset.cap, el); }, () => toast('3D 그림을 받지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요'));
       return;
     }
     if (act === 'fig-zoom') {

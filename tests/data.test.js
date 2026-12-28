@@ -141,3 +141,32 @@ for (const [k, [w, h, p]] of Object.entries(window.KRC_FIGS)) {
 }
 for (const v of fs.readdirSync(FIGDIR)) for (const f of fs.readdirSync(`${FIGDIR}/${v}`)) assert(figFiles.has(`${v}/${f}`), `쓰지 않는 그림 파일 ${v}/${f}`);
 console.log('본문 그림 OK');
+
+// 3D로 보기(web/js/model3d.js): 그림 자리와 app.js 목록이 맞고, 부위마다 단면·번호표가 있으며, 관련 절 링크가 실제 절(문단)을 가리킨다
+{
+  const read = (f) => fs.readFileSync(require('path').join(__dirname, '../web', f), 'utf8');
+  require('../web/js/model3d.js');
+  const M = window.KRC_3D.MODELS;
+  const listed = [...read('js/app.js').match(/HAS_3D = new Set\(\[(.*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepStrictEqual(listed.sort(), Object.keys(M).sort(), '3D 단추가 붙는 그림과 자료가 다름');
+  for (const [k, m] of Object.entries(M)) {
+    assert(window.KRC_FIGS[k], `3D 그림 자리 ${k}`);
+    // 원문 그림의 범례(번호·이름)와 같은지
+    const [id, bi] = k.split('/'), cells = sec(id).blocks[+bi].cells.map((c) => c.text.trim());
+    m.PARTS.forEach(([n, name, color, desc, , go], i) => {
+      assert.strictEqual(n, i + 1);
+      const at = cells.indexOf(String.fromCharCode(0x2460 + i));
+      assert(at >= 0 && cells[at + 1].replace(/\s/g, '') === name.replace(/\s/g, ''), `3D 부위 이름 ${n} ${name}`);
+      assert(/^#[0-9A-F]{6}$/i.test(color) && desc.length > 10, `3D 부위 ${n}`);
+      assert(m.BODY.some((b) => b.p === n), `3D 단면 없음 ${n}`);
+      assert(m.LAB.some((l) => l[0] === n && m.BODY[l[5]] && m.BODY[l[5]].p === n), `3D 번호표 ${n}`);
+      for (const [to, title] of go) {
+        const [num, q] = to.split('?at='), t = sec(`${m.VOL}-${num}`);
+        assert(t, `3D 링크 ${to}`);
+        const real = q == null ? t.title : t.blocks[+q].text;
+        assert(real.replace(/\s/g, '').includes(title.replace(/\s/g, '')), `3D 링크 제목 ${to} ${title} ≠ ${real}`);
+      }
+    });
+  }
+  console.log('3D 그림 OK');
+}
