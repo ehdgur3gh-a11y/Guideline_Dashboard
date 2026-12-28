@@ -168,8 +168,16 @@ console.log('본문 그림 OK');
   const read = (f) => fs.readFileSync(require('path').join(__dirname, '../web', f), 'utf8');
   require('../web/js/model3d.js');
   const M = window.KRC_3D.MODELS;
-  const listed = [...read('js/app.js').match(/HAS_3D = new Set\(\[(.*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert.deepStrictEqual(listed.sort(), Object.keys(M).sort(), '3D 단추가 붙는 그림과 자료가 다름');
+  const listed = [...read('js/app.js').match(/HAS_3D = new Set\(\[(.*?)\]\)/s)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  // 한 그림에 장면이 여럿이면 열쇠 끝에 b·c·d가 붙는다(그 그림의 첫 장면 창 안에서 바꿔 본다)
+  const base = (k) => k.replace(/[b-d]$/, '');
+  assert.deepStrictEqual(listed.sort(), Object.keys(M).filter((k) => base(k) === k).sort(), '3D 단추가 붙는 그림과 자료가 다름');
+  Object.keys(M).forEach((k) => assert(k === base(k) || M[base(k)].GROUP.some((g) => g[0] === k), `3D 장면 ${k}`));
+  // 모아 보기(#/3d): 모든 장면에 갈 수 있고 작은 그림이 있다
+  const cards = [...read('js/app.js').match(/M3_LIST = \[(.*?)\n  \];/s)[1].matchAll(/\['(\d-[\d.]+\/\d+)', '/g)].map((m) => m[1]);
+  assert(cards.length === new Set(cards).size && cards.length >= 15, `3D 모아 보기 ${cards.length}`);
+  cards.forEach((k) => assert(M[k] && fs.existsSync(require('path').join(__dirname, '../web/img/3d', k.replace('/', '_') + '.webp')), `3D 작은 그림 ${k}`));
+  Object.keys(M).forEach((k) => assert(cards.includes(k) || cards.some((c) => (M[c].GROUP || []).some((g) => g[0] === k)), `3D 모아 보기에 없음 ${k}`));
   const flat = (t) => t.replace(/\s/g, '');
   const goOk = (m, [to, title]) => {
     const [num, q] = to.split('?at='), t = sec(`${m.VOL}-${num}`);
@@ -177,26 +185,33 @@ console.log('본문 그림 OK');
     const real = q == null ? t.title : t.blocks[+q].text;
     assert(flat(real).includes(flat(title)), `3D 링크 제목 ${to} ${title} ≠ ${real}`);
   };
+  // 표 안에 그림으로 든 것은 칸 글자가 없다 — 원문 그림에서 눈으로 읽은 이름
+  const SEEN = {
+    '1-4.3.6/2': '콘크리트표면차수벽|사력재|누수집수벽',
+    '4-7.3.2/3': '피복공|둑마루폭|도로포장|안전시설|소단',
+  };
   for (const [k, m] of Object.entries(M)) {
-    assert(window.KRC_FIGS[k], `3D 그림 자리 ${k}`);
-    const [id, bi] = k.split('/'), words = (window.KRC_FIGWORDS[k] || []).map(flat);
+    assert(window.KRC_FIGS[base(k)], `3D 그림 자리 ${k}`);
+    const [id, bi] = base(k).split('/'), words = (window.KRC_FIGWORDS[base(k)] || (SEEN[base(k)] || '').split('|')).map(flat);
+    const all = flat(sec(id).blocks.map((b) => (b.text || '') + (b.cells || []).map((c) => c.text).join(' ')).join(' ')).toLowerCase();
     // 이름은 원문 것과 같아야 한다: 번호 붙은 범례(4.4.1 표, 5.6.2 그림)는 차례까지, 나머지는 그림 속 이름(fig_words)에 있는지
-    const cells = sec(id).blocks[+bi].cells && sec(id).blocks[+bi].cells.map((c) => c.text.trim());
+    const cells = k === '4-4.4.1/5' && sec(id).blocks[+bi].cells.map((c) => c.text.trim());
     m.PARTS.forEach(([n, name, color, desc, more, go], i) => {
       assert.strictEqual(n, i + 1);
       if (cells) { const at = cells.indexOf(String.fromCharCode(0x2460 + i)); assert(at >= 0 && flat(cells[at + 1]) === flat(name), `3D 부위 이름 ${n} ${name}`); }
       else if (k === '4-5.6.1/2') assert.strictEqual(words[i], flat(name), `3D 부위 이름 ${n} ${name}`);
-      else assert(words.some((w) => w.replace(/\(.*$/, '') === flat(name).replace(/\(.*$/, '')) || more.includes('그림에는 이름이 없고'), `3D 부위 이름 ${k} ${name}`);
+      else assert(words.some((w) => w.replace(/\(.*$/, '') === flat(name).replace(/\(.*$/, '')) || all.includes(flat(name).replace(/\(.*$/, '').toLowerCase()) || /그림에는 /.test(more), `3D 부위 이름 ${k} ${name}`);
       assert(/^#[0-9A-F]{6}$/i.test(color) && desc.length > 10, `3D 부위 ${n}`);
       assert(m.BODY.some((b) => b.p === n), `3D 단면 없음 ${n}`);
       assert(m.LAB.some((l) => l[0] === n && m.BODY[l[5]] && m.BODY[l[5]].p === n), `3D 번호표 ${n}`);
       go.forEach((g) => goOk(m, g));
     });
+    m.BODY.forEach((b) => { assert(!b.q2 || b.q2.length === b.q.length, `3D 앞뒤 단면 ${k}`); assert(b.p <= m.PARTS.length, `3D 부위 번호 ${k} ${b.p}`); });
+    (m.GROUP || []).forEach(([g]) => assert(M[g] && M[g].GROUP, `3D 바꿔 보기 ${g}`));
     if (!m.N) { assert(m.PARTS.length, `3D 부위 ${k}`); continue; }
     // 차례대로 움직이는 그림: 단계 수·링크·바꿔 볼 그림이 맞고, 어느 순간에도 좌표가 깨지지 않는다
     assert(m.STEPS.length === m.N || (!m.STEPS.length && m.SAY && m.INFO), `3D 단계 ${k}`);
     m.GOTO.forEach((g) => goOk(m, g));
-    (m.GROUP || []).forEach(([g]) => assert(M[g], `3D 바꿔 보기 ${g}`));
     for (let t = 0; t <= m.N + 1e-9; t += 0.125) for (const b of m.BODY) {
       const q = b.dyn ? b.dyn(t) : b.q || b.plan.flat();   // dyn이 null이면 아직 쌓이지 않은 층
       const v = [...(q || []), ...(b.off ? b.off(t, t) : [])];

@@ -43,6 +43,7 @@
     clock: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     book: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
     home: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>',
+    cube: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
     dam: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20l4-11h4l4 11"/><path d="M3 14c2-1.3 3.5-1.3 5 0"/></svg>',
     check: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
   };
@@ -421,34 +422,120 @@
     el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
   }
   /* 3D로 보기(js/model3d.js — 처음 누를 때 받는다): 원문 단면을 입체로 돌려 보고, 부위를 누르면 설명과 관련 절 */
-  const HAS_3D = new Set(['4-4.4.1/5', '4-5.6.1/2', '1-4.3.2/9', '4-7.3.1/2', '4-4.8.7/9', '4-4.8.7/17', '4-4.8.7/25', '4-5.9.3/69', '4-5.9.1/22']);
+  const HAS_3D = new Set(['4-4.4.1/5', '4-5.6.1/2', '1-4.3.2/9', '4-7.3.1/2', '4-4.8.7/9', '4-4.8.7/17', '4-4.8.7/25', '4-5.9.3/69', '4-5.9.1/22',
+    '1-4.1.10/52', '1-4.1.10/78', '1-4.2.3/100', '1-4.3.6/2', '1-4.5.6/38', '1-4.6.5/104', '1-5.7.2/3', '4-7.3.2/3', '4-5.9.1/17']);
+  /* 3D 그림 모아 보기(#/3d): [열쇠, 이름, 한 줄 설명, 꼬리표, 찾을 때 함께 볼 말]. 한 창에서 바꿔 보는 장면들은 한 장으로 묶는다. 작은 그림은 img/3d/ */
+  const M3_LIST = [
+    ['저수지·댐', [
+      ['1-4.1.10/52', '필댐 — 균일형과 코어형', '제체 속 필터와 배수층이 어떻게 이어지는지', '형식 2가지', '흙댐 어스필댐 제당 심벽 코어 필터'],
+      ['1-4.2.3/100', '댐 속 드레인 네 가지', '비탈끝·수평·직립·복합 드레인의 자리', '형식 4가지', '배수층 필터 토우드레인 침윤선'],
+      ['1-4.3.2/9', '표면차수벽 댐', '프린스부터 차수벽, 받치는 죤까지 층별로', '', 'cfrd 콘크리트 차수벽 프린스 석괴댐'],
+      ['1-4.3.6/2', 'CFRD와 CFGD', '암석으로 쌓은 댐과 자갈·모래로 쌓은 댐 비교', '형식 2가지', '표면차수벽 댐 사력재 암석재 죤'],
+      ['1-4.5.6/38', '측수로형 물넘이', '웨어를 옆으로 넘은 물이 모여 내려가는 길', '', '여수로 여수토 웨어 급경사수로 지배단면'],
+      ['1-4.6.5/104', '취수탑', '수위가 내려가면 어느 취수공을 여는지', '차례대로 움직임', '취수공 취수시설 온수취수']]],
+    ['양수장', [
+      ['1-5.7.2/3', '펌프 흡입수조', '도수로가 넓어지며 흡입수조로 이어지는 모양', '형식 2가지', '양수장 배수장 흡수조 흡수정 흡입관 도수로']]],
+    ['방조제·방수제', [
+      ['4-4.4.1/5', '방조제', '피복석 아래 필터, 성토, 바닥까지 15개 부위', '', '피복공 사석 매트 단면'],
+      ['4-4.8.7/9', '끝막이 공법 세 가지', '점고·점축·병행식으로 막는 차례와 물살', '차례대로 움직임', '최종 물막이 점고식 점축식 병행식'],
+      ['4-7.3.1/2', '방수제', '앞비탈부터 뒷비탈까지 20개 부위의 이름', '', '제방 둑마루 소단 표준단면'],
+      ['4-7.3.2/3', '방수제 형식 세 가지', '도로를 어디에 두는지, 사석을 함께 쓰는지', '형식 3가지', '복단면형 단일단면형 토제 토석혼성제']]],
+    ['배수갑문·통선문·어도', [
+      ['4-5.6.1/2', '배수갑문', '문이 오르면 물이 어디로 빠지는지', '문 여닫기', '수문 문비 문주 기둥 바닥판'],
+      ['4-5.9.3/69', '통선문', '배가 바다에서 담수호로 들어가는 여섯 단계', '차례대로 움직임', '갑실 통선시간 갑문'],
+      ['4-5.9.1/22', '갑문식 어도', '문을 여닫아 물고기를 올려 보내는 차례', '차례대로 움직임', '물고길 어도'],
+      ['4-5.9.1/17', '계단식 어도', '물이 넘는 벽과 구멍, 두 형식 비교', '형식 2가지', '물고길 어도 전면월류형 아이스하바 아이스하버 노치 오리피스 잠공']]],
+  ];
+  const M3_ALL = M3_LIST.flatMap(([, list]) => list);
+  /** 장면 열쇠(끝의 b·c·d, 끝막이의 다른 공법, 필댐의 코어형)가 든 모아 보기 항목 */
+  const m3Item = (key) => M3_ALL.find((x) => x[0] === key) || M3_ALL.find((x) => x[0] === key.replace(/[b-d]$/, '')) || M3_ALL.find((x) => (window.KRC_3D && window.KRC_3D.MODELS[x[0]].GROUP || []).some((g) => g[0] === key));
   let m3Loading = null;
   function load3d() {
     if (window.KRC_3D) return Promise.resolve();
     if (!m3Loading) m3Loading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'js/model3d.js'; const fail = () => { m3Loading = null; sc.remove(); rej(new Error('3d')); }; sc.onload = () => (window.KRC_3D ? res() : fail()); sc.onerror = fail; document.head.appendChild(sc); });
     return m3Loading;
   }
+  /** 3D 자료를 받아(처음 한 번) 창을 연다. 받는 사이 다른 화면으로 갔으면 열지 않는다 */
+  function go3d(key, cap, from) {
+    const at = location.hash;
+    load3d().then(() => {
+      if (location.hash !== at || (from && !document.contains(from)) || detailEl()) return;
+      if (!window.KRC_3D.MODELS[key]) { toast('없는 3D 그림 주소입니다 — 아래에서 골라 주세요'); return; }
+      const it = m3Item(key);
+      openModel(key, cap || it[1], from || app.querySelector(`.m3card[data-key="${it[0]}"]`));
+    }, () => toast('3D 그림을 받지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요'));
+  }
+  /** 3D 창. 본문의 '3D로 보기'에서는 그 그림만, 모아 보기(#/3d)에서는 앞뒤 그림으로 넘길 수 있다 */
   function openModel(key, cap, from) {
     closeDetail(true);
+    const list = parseHash().parts[0] === '3d';
     Object.assign(detail, { fig: key, z: 0, back: from });
     const el = document.createElement('div');
     el.className = 'pdfzoom figzoom model3d';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', '3D로 보기');
-    el.innerHTML = `<div class="pz-head"><div class="pp-title"><strong>${esc(cap)}</strong></div>
-        <span class="pp-tools"><button type="button" class="icon-btn" data-act="pz-close" aria-label="3D 보기 닫기">✕</button></span></div>
+    el.innerHTML = `<div class="pz-head"><div class="pp-title"><strong aria-live="polite">${esc(cap)}</strong></div>
+        <span class="pp-tools">${list ? `<button type="button" class="icon-btn m3-turn" data-act="m3-prev" aria-label="앞 그림">‹</button><button type="button" class="icon-btn m3-turn" data-act="m3-next" aria-label="다음 그림">›</button>` : ''}<button type="button" class="icon-btn" data-act="pz-close" aria-label="3D 보기 닫기">✕</button></span></div>
       <div class="m3"></div>`;
     app.appendChild(el);
     document.documentElement.classList.add('pdf-detail');
-    pushLayer('detail');
+    if (history.state && history.state.layer === 'detail' && !layers.length) layers.push('detail');   // 3D 창을 연 채 새로 고침: 쌓아 둔 기록을 그대로 쓴다
+    else pushLayer('detail');
+    modelShow(key);
+    el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
+  }
+  function modelShow(key) {
+    if (detail.kill) detail.kill();
+    detail.fig = key;
+    const el = detailEl(), box = el.querySelector('.m3'), list = !!el.querySelector('.m3-turn');
+    box.classList.remove('m3-off');
+    // 원문 그림 자리: 장면이 여럿인 그림은 열쇠 끝의 b·c·d를 뗀다
+    const foot = (k) => {
+      const [id, bi] = k.replace(/[b-d]$/, '').split('/'), s = idx.byId.get(id), div = document.createElement('div');
+      div.className = 'm3-foot';
+      div.innerHTML = (list ? `<a class="btn" href="#/s/${id}?at=${bi}">본문에서 보기 <small>${esc(s.num)}</small></a>` : `<a class="btn" href="#/3d">${I.cube}3D 그림 모아 보기</a>`) + `<button type="button" class="btn" data-act="m3-link" data-key="${k}">${I.link}주소 복사</button>`;
+      box.querySelector('[data-m="panel"]').appendChild(div);
+    };
     // 끝막이 공법처럼 창 안에서 다른 그림으로 바꾸면 제목과 돌아갈 단추도 그 그림으로
-    detail.kill = window.KRC_3D.open(el.querySelector('.m3'), key, (k) => {
+    detail.kill = window.KRC_3D.open(box, key, (k) => {
       const b = app.querySelector(`.fig3d[data-key="${k}"]`);
       detail.fig = k;
-      if (b) { detail.back = b; el.querySelector('.pp-title strong').textContent = b.dataset.cap; }
+      if (b && !list) { detail.back = b; el.querySelector('.pp-title strong').textContent = b.dataset.cap; }
+      foot(k);
     });
-    el.querySelector('[data-act="pz-close"]').focus({ preventScroll: true });
+    foot(key);
+  }
+  /** 모아 보기에서 앞뒤 그림으로(끝에서는 처음으로 돌아간다). 닫으면 지금 보던 그림의 카드로 돌아온다 */
+  function modelTurn(d) {
+    const it = m3Item(detail.fig), n = M3_ALL[(M3_ALL.indexOf(it) + d + M3_ALL.length) % M3_ALL.length];
+    detail.back = app.querySelector(`.m3card[data-key="${n[0]}"]`);
+    detailEl().querySelector('.pp-title strong').textContent = n[1];
+    modelShow(n[0]);
+  }
+  const m3Url = (key) => `${location.href.split('#')[0]}#/3d/${key}`;
+  /** 카드 한 장: 누르면 바로 3D 창(새 탭으로도 열린다) */
+  const m3Card = ([key, name, desc, tag]) => `<li><a class="m3card" href="#/3d/${key}" data-act="fig-3d" data-key="${key}" data-cap="${esc(name)}"><img src="img/3d/${key.replace('/', '_')}.webp" width="560" height="350" loading="lazy" decoding="async" alt=""><span class="b"><strong>${esc(name)}</strong><span class="d">${esc(desc)}</span><span class="m">제${key[0]}편 ${key.slice(2).split('/')[0]}${tag ? `<span class="tag info">${tag}</span>` : ''}</span></span></a></li>`;
+  function view3d() {
+    document.title = '3D 그림 — 조사설계실무요령';
+    return topbar('', 'all', '3d') + `<main id="main" class="page"><div class="main m3-page">
+      <div class="pagehead"><p class="eyebrow">FIGURES</p><h1>3D 그림</h1></div>
+      <p class="muted m3-intro">원문의 단면 그림을 입체로 돌려 보고, 부위를 누르면 설명과 관련 절이 나옵니다.</p>
+      ${M3_LIST.map(([g, list]) => `<section><h2>${g}</h2><ul class="m3cards">${list.map(m3Card).join('')}</ul></section>`).join('')}
+      <p class="muted">색과 무늬, 물 높이, 길이 방향 모양은 이해를 돕기 위해 넣은 것입니다. 치수는 원문 그림과 본문에서 확인하세요.</p>
+    </div></main>${bottomnav('3d')}`;
+  }
+  /** 찾은 말이 모두 그림 이름·설명에 들어 있으면 검색 결과 위에 3D 그림을 알린다('3D', '입체'면 모아 보기로) */
+  function m3Hits(q) {
+    const flat = (t) => t.toLowerCase().replace(/[\s·—,]/g, ''), ws = q.toLowerCase().split(/\s+/).filter(Boolean), about = ws.filter((w) => !/^(3d|3차원|입체|그림|모형|구조|구조도|단면|단면도|형식|종류)$/.test(w)), ask3d = ws.some((w) => /^(3d|3차원|입체)$/.test(w));
+    if (!about.length) return ask3d ? { all: 1, list: [] } : null;
+    const list = M3_ALL.filter((x) => { const t = flat(x[1] + x[4]); return about.every((w) => w.length > 1 && t.includes(flat(w))); });
+    return list.length ? { list } : ask3d ? { all: 1, list: [] } : null;
+  }
+  function m3HitHtml(q) {
+    const h = m3Hits(q);
+    if (!h) return '';
+    return `<p class="m3hit">${I.cube}<span class="k">3D 그림</span>${h.all ? `<a href="#/3d">모아 보기 (${M3_ALL.length}개)</a>` : h.list.slice(0, 3).map((x) => `<a href="#/3d/${x[0]}">${esc(x[1])}</a>`).join('') + (h.list.length > 3 ? '<a href="#/3d">더 보기</a>' : '')}</p>`;
   }
   function closeDetail(quiet) {
     const el = detailEl();
@@ -605,7 +692,7 @@
     return `<header class="topbar${cls ? ' ' + cls : ''}"><div class="in">
       <a class="brand" href="#/">조사설계실무요령</a>${scaleBtnM}
       ${searchForm(q, scope, false)}
-      <nav class="nav" aria-label="주 메뉴">${nav('#/terms', '용어', 'terms')}${nav('#/flow', '업무 흐름', 'flow')}${nav('#/fac', '시설정보', 'fac')}${nav('#/toc', '목차', 'toc')}${nav('#/tables', '표 모음', 'tables')}${nav('#/saved', '저장한 절', 'saved')}${scaleBtn}</nav>
+      <nav class="nav" aria-label="주 메뉴">${nav('#/terms', '용어', 'terms')}${nav('#/flow', '업무 흐름', 'flow')}${nav('#/fac', '시설정보', 'fac')}${nav('#/toc', '목차', 'toc')}${nav('#/tables', '표 모음', 'tables')}${nav('#/3d', '3D 그림', '3d')}${nav('#/saved', '저장한 절', 'saved')}${scaleBtn}</nav>
     </div>${tabs || ''}</header>`;
   }
   function bottomnav(active) {
@@ -696,7 +783,7 @@
         return `<details class="tocvol"${(set ? set.has(v.id) : wide(1100)) ? ' open' : ''}><summary><span class="vt">제${v.id}편 ${esc(v.name)}</span><span class="muted">${v.year}년 · ${chs.filter((c) => /^제\d+장$/.test(c.num)).length}개 장</span></summary>
           <ul class="children">${chs.map((c) => `<li><a href="#/s/${c.id}">${c.num ? `<span class="cn">${esc(c.num)}</span>` : ''}${esc(c.title)}<span class="muted" style="margin-left:auto">${c.page ? 'p.' + c.page : ''}</span></a></li>`).join('')}</ul></details>`;
       }).join('')}</div>
-      <p class="toc-more"><a href="#/tables">표 모음 →</a><a href="#/terms">용어 사전 →</a></p>
+      <p class="toc-more"><a href="#/tables">표 모음 →</a><a href="#/3d">3D 그림 →</a><a href="#/terms">용어 사전 →</a></p>
     </div></main>${bottomnav('')}`;
   }
 
@@ -705,7 +792,7 @@
     document.title = '조사설계실무요령';
     return `<header class="home-top"><div class="in">
         <a class="brand" href="#/">${ORG} <small>조사설계실무요령</small></a>
-        <nav class="nav" aria-label="주 메뉴"><a href="#/terms">용어</a><a href="#/flow">업무 흐름</a><a href="#/fac">시설정보</a><a href="#/toc">목차</a><a href="#/tables">표 모음</a><a href="#/saved">저장한 절</a>${scaleBtn}</nav>${scaleBtnM}
+        <nav class="nav" aria-label="주 메뉴"><a href="#/terms">용어</a><a href="#/flow">업무 흐름</a><a href="#/fac">시설정보</a><a href="#/toc">목차</a><a href="#/tables">표 모음</a><a href="#/3d">3D 그림</a><a href="#/saved">저장한 절</a>${scaleBtn}</nav>${scaleBtnM}
       </div></header>
       <main id="main" class="home-main">
         <section class="hero" aria-label="검색">
@@ -717,7 +804,7 @@
           <div class="head"><div><p class="eyebrow">BROWSE</p><h2>시설·분야로 찾기</h2></div><a href="#/flow">업무 흐름으로 보기 →</a></div>
           <div class="tiles">${FACILITIES.map(([n, id, d]) => `<a class="tile" href="#/s/${id}"><span class="ic">${fac(d)}</span>${n}</a>`).join('')}</div>
         </section>
-        <nav class="homelinks" aria-label="바로가기"><a href="#/toc">${I.list}전체 목차</a><a href="#/tables">${I.table || I.list}표 모음</a><a href="#/saved">${I.bookmark}저장한 절</a></nav>
+        <nav class="homelinks" aria-label="바로가기"><a href="#/toc">${I.list}전체 목차</a><a href="#/tables">${I.table || I.list}표 모음</a><a href="#/3d">${I.cube}3D 그림</a><a href="#/saved">${I.bookmark}저장한 절</a></nav>
       </main>
       <footer class="src">${esc(SOURCE_LINE)}</footer>${bottomnav('home')}`;
   }
@@ -807,7 +894,7 @@
         <div class="reshead"><p class="eyebrow">RESULTS · ${r.hits.length.toLocaleString('ko-KR')}</p><h1>‘${esc(q)}’ 검색 결과</h1></div>
         ${tellLine}${vchips}${sumLine}
         <div class="summary"><span class="muted">본문 ${r.total.toLocaleString('ko-KR')}문단에 나옴</span>${notes.join('')}</div>
-        ${facSlot}${defHit ? defCard(defHit) : ''}${numCards}${titleCards}
+        ${facSlot}${defHit ? defCard(defHit) : ''}${scope === 'body' ? '' : m3HitHtml(q)}${numCards}${titleCards}
         ${items ? `<ol class="results">${items}</ol>${more}` : nothing ? (facFound ? emptyMini : emptyHtml) : filteredOut ? `<p class="empty card">고른 편에는 ‘${esc(q)}’이(가) 없습니다. <a href="${vHref(0)}">전체 편에서 보기 (${vTotal}개 절)</a></p>` : ''}
       </div>
       <aside class="side">
@@ -1964,6 +2051,7 @@
       case 'fac': html = viewFac(params); break;
       case 'saved': html = viewSaved(); break;
       case 'toc': html = viewToc(params); break;
+      case '3d': html = view3d(); break;
       default: html = viewHome();
     }
     // 떠나는 화면의 위치를 적고, 돌아온 화면(번호가 이미 있는 항목)이면 그 위치로
@@ -2032,6 +2120,11 @@
       else if (fz) { fz.scrollIntoView({ block: 'start' }); window.scrollBy(0, -8); fz.classList.add('flash'); }
     }
     reloaded = false;
+    // '#/3d/절/그림'으로 왔으면 그 그림을 연다(뒤로 돌아온 때는 모아 보기만)
+    if (parts[0] === '3d' && parts[2] && typeof hash !== 'string' && !back) {
+      const key = `${parts[1]}/${parts[2]}`;
+      go3d(key, null, app.querySelector(`.m3card[data-key="${key}"]`));
+    }
     const askMain = typeof hash !== 'string' && app.querySelector('main[data-ask]');
     if (askMain) startAsk(askMain);
   }
@@ -2543,8 +2636,8 @@
       return;
     }
     if (act === 'fig-3d') {
-      const at = location.hash;
-      load3d().then(() => { if (location.hash === at && document.contains(el) && !detailEl()) openModel(el.dataset.key, el.dataset.cap, el); }, () => toast('3D 그림을 받지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요'));
+      if (el.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); }
+      go3d(el.dataset.key, el.dataset.cap, el);
       return;
     }
     if (act === 'fig-zoom') {
@@ -2553,6 +2646,8 @@
       openFigure(el.dataset.key, el.dataset.cap, el, onImg && !wide(700) ? [(e.clientX - im.left) / im.width, (e.clientY - im.top) / im.height] : null);
       return;
     }
+    if (act === 'm3-prev' || act === 'm3-next') { modelTurn(act === 'm3-next' ? 1 : -1); return; }
+    if (act === 'm3-link') { copyText(m3Url(el.dataset.key), '이 3D 그림의 주소를 복사했습니다'); return; }
     if (act.startsWith('pz-')) {
       if (act === 'pz-close') { closeDetail(); dropLayer('detail'); }
       else if (act === 'pz-prev' || act === 'pz-next') detailGo(act === 'pz-next' ? 1 : -1);
