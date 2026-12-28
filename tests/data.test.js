@@ -142,6 +142,22 @@ for (const [k, [w, h, p]] of Object.entries(window.KRC_FIGS)) {
 for (const v of fs.readdirSync(FIGDIR)) for (const f of fs.readdirSync(`${FIGDIR}/${v}`)) assert(figFiles.has(`${v}/${f}`), `쓰지 않는 그림 파일 ${v}/${f}`);
 console.log('본문 그림 OK');
 
+// 그림 속 이름(tools/fig_words.json → figs.js): 그림 자리에 붙고, 그 이름으로 그 절을 찾으며, 3D 부위 이름과 같다
+{
+  require('../web/js/eq.js'); require('../web/js/search.js');
+  const FW = window.KRC_FIGWORDS, idx = new window.KRCSearch.Index(window.KRC_DATA, FW);
+  for (const [k, w] of Object.entries(FW)) {
+    const [id, bi] = k.split('/');
+    assert(window.KRC_FIGS[k] && sec(id).blocks[+bi].t !== 'table', `그림 속 이름 자리 ${k}`);
+    assert(w.length && w.every((x) => x.trim() === x && x), `그림 속 이름 ${k}`);
+  }
+  for (const [q, id] of [['문소란', '4-5.6.1'], ['비월류벽', '4-5.9.1'], ['앞비탈기슭', '4-7.3.1'], ['스킨플레이트', '1-4.6.5']]) {
+    const h = idx.search(q).hits.slice(0, 3).map((x) => x.s.id);
+    assert(h.includes(id), `그림 속 이름 검색 ${q} → ${h}`);
+  }
+  console.log('그림 속 이름 OK');
+}
+
 // 3D로 보기(web/js/model3d.js): 그림 자리와 app.js 목록이 맞고, 부위마다 단면·번호표가 있으며, 관련 절 링크가 실제 절(문단)을 가리킨다
 {
   const read = (f) => fs.readFileSync(require('path').join(__dirname, '../web', f), 'utf8');

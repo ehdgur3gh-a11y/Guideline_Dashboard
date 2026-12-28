@@ -2,13 +2,14 @@
 // 정답 = 원문 용어(canon)로 찾았을 때 1위 절. 사람이 정답을 고르지 않으므로 동의어 사전을 고칠 때 치우침이 적다.
 globalThis.window = globalThis;
 require('../web/data/data.js');
+require('../web/data/figs.js');   // 브라우저와 같게: 그림 속 이름도 검색
 require('../web/js/eq.js');
 require('../web/js/search.js');
 const fs = require('fs');
 const path = require('path');
 
 const set = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval', 'paraphrase.json'), 'utf8'));
-const idx = new KRCSearch.Index(window.KRC_DATA);
+const idx = new KRCSearch.Index(window.KRC_DATA, window.KRC_FIGWORDS);
 const verbose = process.argv.includes('--verbose');
 let h1 = 0, h5 = 0, mrr = 0, none = 0;
 const rows = [];

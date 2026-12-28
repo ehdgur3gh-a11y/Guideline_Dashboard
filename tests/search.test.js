@@ -1,10 +1,11 @@
 // node tests/search.test.js — 검색 엔진 동작 확인
 globalThis.window = globalThis;
 require('../web/data/data.js');
+require('../web/data/figs.js');   // 브라우저와 같게: 그림 속 이름도 검색
 require('../web/js/eq.js');   // 브라우저와 같게: 수식은 글로 풀어 검색
 require('../web/js/search.js');
 const assert = require('assert');
-const idx = new KRCSearch.Index(window.KRC_DATA);
+const idx = new KRCSearch.Index(window.KRC_DATA, window.KRC_FIGWORDS);
 const t0 = Date.now();
 const r = idx.search('여유고');
 console.log('여유고: 절', r.hits.length, '문단', r.total, '편별', r.counts, `${Date.now() - t0}ms`);

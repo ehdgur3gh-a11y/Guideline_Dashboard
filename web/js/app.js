@@ -4,7 +4,7 @@
   const D = window.KRC_DATA;
   const S = window.KRCSearch;
   const E = window.KRCEq;
-  const idx = new S.Index(D);
+  const idx = new S.Index(D, window.KRC_FIGWORDS);
   const esc = S.escapeHtml;
   const app = document.getElementById('app');
   const ORG = '한국농어촌공사';
@@ -755,7 +755,7 @@
     const titleCards = r.titleHits.map((s) => `<a class="titlehit" href="#/s/${s.id}?q=${q2(q)}"${s.title_raw && s.title_raw !== s.title ? ` title="원문 표기 ‘${esc(s.title_raw)}’"` : ''}><span class="k">제목 일치</span><span class="t">${numTag(s.num)}<span class="tt">${S.highlight(s.title, r.alts)}</span></span><span class="path">${esc(idx.path(s).join(' › '))}${s.page ? ' · p.' + s.page : ''}</span></a>`).join('');
     const items = shown.map((hit) => {
       const s = hit.s;
-      const snips = idx.snippets(hit, r.alts, 2).map((x) => `<span class="snip">${x.kind === 'table' || x.kind === 'cap' ? '<span class="k">[표]</span>' : ''}${x.html}</span>`).join('');
+      const snips = idx.snippets(hit, r.alts, 2).map((x) => `<span class="snip">${x.kind === 'table' || x.kind === 'cap' ? '<span class="k">[표]</span>' : x.kind === 'figword' ? '<span class="k">[그림]</span>' : ''}${x.html}</span>`).join('');
       return `<li><div class="body">
           <span class="path">${esc(idx.path(s).join(' › '))}${s.page ? ' · p.' + s.page : ''}</span>
           <span class="ttl">${numTag(s.num)}<a href="#/s/${s.id}?q=${q2(q)}">${S.highlight(s.title, r.alts)}</a></span>
@@ -1100,6 +1100,7 @@
   function isFigCap(t) { return FIG_CAP.test(t.trim()) && t.length < 80 && !REF_SENT.test(t); }
   /* 본문에 넣는 원문 그림(tools/build_figs.py → data/figs.js): "절/블록" → [가로, 세로, PDF 쪽, 1이면 한글 원본에서 되살린 그림] */
   const FIGS = window.KRC_FIGS || {};
+  const figWords = (s, bi) => (window.KRC_FIGWORDS || {})[`${s.id}/${bi}`] || [];   // 구조 그림 속 부위 이름(tools/fig_words.json)
   /** 제목 문단에 그림을 넣는 절: 그 앞뒤에 따로 남은 '그림' 자리(같은 그림)를 걷는다. 그 안의 글자는 카드로 옮긴다 */
   function figOrphans(s) {
     const gone = new Set(), texts = {}, B = s.blocks;
@@ -1176,7 +1177,7 @@
       if (b.t === 'p') {
         if (b.caption_of_prev) return;   // 앞 표의 제목으로 옮겨 그렸다
         if (next && next.t === 'table' && next.caption && next.caption.trim() === b.text.trim()) return; // 표 제목은 표와 함께
-        if (inline) { const texts = orphan.texts[bi] || []; out.push(figCard(s, bi, b.text, figTexts(texts, hit(texts), hl), hl)); return; }
+        if (inline) { const texts = [...(orphan.texts[bi] || []), ...figWords(s, bi)]; out.push(figCard(s, bi, b.text, figTexts(texts, hit(texts), hl), hl)); return; }
         const t = b.text;
         let cls = '';
         if (/^(\d+\)|\(\d+\)|[가-하]\)|\([가-하]\)|[①-⑳]|[○ㅇ•·-]\s)/.test(t)) cls = 'item';
@@ -1205,7 +1206,7 @@
         const f = figureRun(s.blocks, bi);
         skipTo = f.end;
         if (f.capAt >= 0) capUsed.add(f.capAt);
-        if (inline && f.caption) { out.push(figCard(s, bi, f.caption, figTexts(f.texts, hit(f.texts), hl), hl)); return; }
+        if (inline && f.caption) { const texts = [...f.texts, ...figWords(s, bi)]; out.push(figCard(s, bi, f.caption, figTexts(texts, hit(texts), hl), hl)); return; }
         // 원문 쪽 창이 있으면 그림 자리를 누르면 그 그림이 있는 쪽으로(그림 제목 쪽을 못 찾으면 절 첫 쪽)
         // 그림 쪽: 그림 제목 문단의 쪽, 없으면 바로 뒤·앞 문단의 쪽(그림은 그 사이에 있다)
         const pb = s.pdf_blocks || {};

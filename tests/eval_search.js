@@ -1,13 +1,14 @@
 // node tests/eval_search.js [--verbose] — 검색 순위 평가 (정답 절이 몇 위에 오는가)
 globalThis.window = globalThis;
 require('../web/data/data.js');
+require('../web/data/figs.js');   // 브라우저와 같게: 그림 속 이름도 검색
 require('../web/js/eq.js');   // 브라우저와 같게: 수식은 글로 풀어 검색
 require('../web/js/search.js');
 const fs = require('fs');
 const path = require('path');
 
 const set = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval', 'questions.json'), 'utf8'));
-const idx = new KRCSearch.Index(window.KRC_DATA);
+const idx = new KRCSearch.Index(window.KRC_DATA, window.KRC_FIGWORDS);
 const verbose = process.argv.includes('--verbose');
 
 // 정답 id가 실제로 있는지 먼저 확인

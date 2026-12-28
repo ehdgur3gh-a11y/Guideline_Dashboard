@@ -12,6 +12,7 @@
   {"plt": "BIN002D"} —  원문 PDF에 빠진 플로터 그림(HWP 안의 자료를 tools/hpgl.py로 그린다)
   "_thin": ["절/블록", …] — 사진으로 들어간 가는 선 도면: 선을 살려 뽑는다(그냥 줄이면 거의 백지가 된다)
 - 결과: web/fig/<편>/<절>_<블록>.webp, web/data/figs.js (window.KRC_FIGS = {"절/블록": [가로, 세로, PDF 쪽, 1이면 HWP에서 되살린 그림]})
+- 그림 속 이름(검색용): tools/fig_words.json → 같은 figs.js의 window.KRC_FIGWORDS. 이것만 고쳤으면 --words(그림은 다시 자르지 않는다)
 - --sheet: 눈으로 검수할 모음 그림을 그 폴더에 만든다.
 """
 import glob, io, json, os, re, sys, zlib
@@ -252,6 +253,21 @@ def work(job):
     return res
 
 
+def write_words(m):
+    """tools/fig_words.json → figs.js 끝에 붙는 한 줄. 그림이 없는 열쇠·표로 된 그림(칸 글자가 이미 검색된다)은 멈춰서 알린다"""
+    w = json.load(open(os.path.join(HERE, 'fig_words.json'), encoding='utf-8'))
+    w.pop('_설명', None)
+    blocks = {s['id']: s['blocks'] for v in load()['vols'] for s in v['sections']}
+    bad = [k for k in w if k not in m or blocks[k.split('/')[0]][int(k.split('/')[1])]['t'] == 'table']
+    if bad:
+        raise SystemExit(f'fig_words: 그림 자리가 아닌 열쇠 {bad}')
+    path = os.path.join(WEB, 'data', 'figs.js')
+    keep = [x for x in open(path, encoding='utf-8').read().split('\n') if x and not x.startswith('window.KRC_FIGWORDS')]
+    keep.append('window.KRC_FIGWORDS = ' + json.dumps({k: v.split('|') for k, v in w.items()}, ensure_ascii=False, separators=(',', ':')) + ';')
+    open(path, 'w', encoding='utf-8', newline='\n').write('\n'.join(keep) + '\n')
+    print('그림 속 이름', len(w), '곳')
+
+
 def sheets(rows, folder):
     os.makedirs(folder, exist_ok=True)
     for x in os.listdir(folder):
@@ -274,7 +290,10 @@ def sheets(rows, folder):
     print('모음 그림', -(-len(ok) // N), '장')
 
 
-if __name__ == '__main__':
+if __name__ == '__main__' and '--words' in sys.argv:
+    s = open(os.path.join(WEB, 'data', 'figs.js'), encoding='utf-8').read()
+    write_words(json.loads(re.search(r'KRC_FIGS = (\{.*\});', s)[1]))
+elif __name__ == '__main__':
     figs = figure_list(load())
     fp = os.path.join(HERE, 'fig_fix.json')
     fixes = json.load(open(fp, encoding='utf-8')) if os.path.exists(fp) else {}
@@ -297,6 +316,7 @@ if __name__ == '__main__':
     m = {r[0]: [r[3][0], r[3][1], r[2]] + ([1] if r[4] == 'HWP' else []) for r in rows if r[3]}
     open(os.path.join(WEB, 'data', 'figs.js'), 'w', encoding='utf-8', newline='\n').write(
         '/* 본문에 넣는 원문 그림: "절/블록": [가로, 세로, PDF 쪽] — tools/build_figs.py */\nwindow.KRC_FIGS = ' + json.dumps(m, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    write_words(m)
     print(f'그림 제목 {len(figs)}개 → 자른 그림 {len(m)}개, {sum(r[5] for r in rows) / 1e6:.1f}MB')
     for r in rows:
         if not r[3] and r[4] != '뺌':

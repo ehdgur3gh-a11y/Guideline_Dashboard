@@ -1,10 +1,11 @@
 // node tests/search_edge.test.js — 이상한 입력에도 검색이 깨지지 않는지, 결과가 그럴듯한지
 globalThis.window = globalThis;
 require('../web/data/data.js');
+require('../web/data/figs.js');   // 브라우저와 같게: 그림 속 이름도 검색
 require('../web/js/eq.js');   // 브라우저와 같게: 수식은 글로 풀어 검색
 require('../web/js/search.js');
 const assert = require('assert');
-const idx = new KRCSearch.Index(window.KRC_DATA);
+const idx = new KRCSearch.Index(window.KRC_DATA, window.KRC_FIGWORDS);
 
 const qs = ['', '   ', '?', 'a', '<script>alert(1)</script>', '(.*)', '[', '\\', '여 유 고', 'HEC-RAS', 'hec-ras', 'TM/TC', '30m/s', '1:2', '%',
   '揚程', '４.２.１', '제1편 4.2.1', '1편 4.2.1', '4.2', '4', '편', '여유고 여유고 여유고', '😀', 'x'.repeat(500), '저수지의', '물넘이를',
