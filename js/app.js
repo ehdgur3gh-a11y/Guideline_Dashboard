@@ -11,6 +11,8 @@
   // 기능 스위치 — ask: 질문 답변 화면(원문 발췌·AI 답변). 지금은 꺼 둔다(2026-11-25 결정).
   // true로 바꾸면 홈 버튼, 결과 탭, 자동완성, 결과 오른쪽 카드에 질문 입구가 다시 나타난다.
   const FEATURES = { ask: false };
+  // 오프라인(sw.js): 올릴 때 tools/publish_gh_pages.sh가 true로 바꾼다. 개발·사내 서버에서는 고친 파일이 바로 보이게 끈다
+  const OFFLINE = true;
   const PDF_MB = { 1: 19, 2: 8, 3: 1.3, 4: 24, 5: 3.5, 6: 6.4, 7: 2.5 };   // web/pdf/<편>.pdf 크기(원문 쪽 '크게 보기'의 PDF 단추에 알림)
   const SOURCE_LINE = '데이터 출처: 한국농어촌공사 조사설계실무요령 — ' + summarizeYears();
 
@@ -34,6 +36,7 @@
     phone: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h3l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v3a3 3 0 0 1-3.2 3A16.5 16.5 0 0 1 3 6A3 3 0 0 1 6 3z"/></svg>',
     star: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
     starOn: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+    calc: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>',
     bookmark: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
     back: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     dots: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
@@ -692,7 +695,7 @@
     return `<header class="topbar${cls ? ' ' + cls : ''}"><div class="in">
       <a class="brand" href="#/">조사설계실무요령</a>${scaleBtnM}
       ${searchForm(q, scope, false)}
-      <nav class="nav" aria-label="주 메뉴">${nav('#/terms', '용어', 'terms')}${nav('#/flow', '업무 흐름', 'flow')}${nav('#/fac', '시설정보', 'fac')}${nav('#/toc', '목차', 'toc')}${nav('#/tables', '표 모음', 'tables')}${nav('#/3d', '3D 그림', '3d')}${nav('#/saved', '저장한 절', 'saved')}${scaleBtn}</nav>
+      <nav class="nav" aria-label="주 메뉴">${nav('#/terms', '용어', 'terms')}${nav('#/flow', '업무 흐름', 'flow')}${nav('#/fac', '시설정보', 'fac')}${nav('#/toc', '목차', 'toc')}${nav('#/tables', '표 모음', 'tables')}${nav('#/3d', '3D 그림', '3d')}${nav('#/calc', '계산기', 'calc')}${nav('#/saved', '저장 목록', 'saved')}${scaleBtn}</nav>
     </div>${tabs || ''}</header>`;
   }
   function bottomnav(active) {
@@ -700,7 +703,7 @@
     // 목차: 본문을 읽는 중이면 제1편 첫 장으로 가 버리지 않고 지금 편의 목차를 펼쳐 현재 절로 데려간다
     // 검색: 어느 화면에서든 검색칸으로(그 화면에 검색칸이 보이면 거기, 아니면 첫 화면 검색칸)
     // 하단 탭(검토 8차): 홈(검색) → 용어 → 업무 흐름 → 시설정보 — 처음엔 검색, 모르는 말은 용어, 할 일은 업무 흐름, 내 지구는 시설정보
-    // 목차·표 모음·저장한 절은 홈 바로가기와 본문 머리줄 '차례'로
+    // 목차·표 모음·저장 목록은 홈 바로가기와 본문 머리줄 '차례'로
     return `<nav class="bottomnav" aria-label="하단 메뉴">${a('#/', I.home, '홈', 'home')}${a('#/terms', I.book.replace(/18/g, '22'), '용어', 'terms')}${a('#/flow', I.flow, '업무 흐름', 'flow')}${a('#/fac', I.dam, '시설정보', 'fac')}</nav>`;
   }
   function resultTabs(q, active, nResults, nTables) {
@@ -743,32 +746,104 @@
     const list = [id, ...recentGet().filter((x) => x !== id)].slice(0, 6);
     store.set('krc.recent', list.join(','));
   }
-  /* 저장한 절 (☆, 이 기기에만, 최대 50개) — 자주 보는 기준을 한 번에 다시 열게 */
   // 최근 검색어(이 기기에만) — 빈 검색칸을 누르면 보여 준다
   const rqGet = () => { try { const v = JSON.parse(store.get('krc.rq', '[]')); return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : []; } catch (e) { return []; } };
   const rqAdd = (q) => { const t = q.trim().slice(0, 60); if (!t) return; store.set('krc.rq', JSON.stringify([t, ...rqGet().filter((x) => x !== t)].slice(0, 10))); };
   const rqDel = (q) => store.set('krc.rq', JSON.stringify(rqGet().filter((x) => x !== q)));
-  const savedGet = () => store.get('krc.saved', '').split(',').filter((id) => id && idx.byId.has(id));
-  function savedToggle(id) {
-    const list = savedGet();
-    const on = !list.includes(id);
-    store.set('krc.saved', (on ? [id, ...list] : list.filter((x) => x !== id)).slice(0, 50).join(','));
-    return on;
+  /* 저장 목록 (☆, 이 기기에만, 최대 200개) — 절·표·시설과 짧은 메모
+     krc.saved: 열쇠를 쉼표로 이은 것 — 절은 '1-4.2.1'(처음부터 쓰던 꼴), 표는 't:1-7.3.5/83', 시설은 'f:4481010021'
+     krc.savedx: {열쇠: {t 이름, s 딸린 글, k 시설 구분, m 메모}} — 표는 제목을 함께 적어 두어 자료를 다시 만들어 자리(블록 번호)가 바뀌어도 찾고,
+     시설은 이름을 적어 두어 시설 자료(400KB)를 받지 않고도 목록을 그린다 */
+  const SAVE_MAX = 200;
+  const savedX = () => { try { const v = JSON.parse(store.get('krc.savedx', '{}')); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+  const savedKeys = () => store.get('krc.saved', '').split(',').filter(Boolean);
+  const isSec = (k) => !/^[tf]:/.test(k);
+  /** 저장한 표의 지금 자리: 적어 둔 블록이 그 제목의 표가 아니면 같은 절에서 제목으로 다시 찾는다 */
+  function savedTable(k, x) {
+    const [id, bi] = k.slice(2).split('/'), sec = idx.byId.get(id);
+    if (!sec) return null;
+    const cap = S.norm((x && x.t) || ''), is = (b) => b && b.t === 'table';
+    const same = (b) => is(b) && (!cap || S.norm(b.caption || '') === cap || (!b.caption && cap === S.norm(tableName(sec, b))));
+    const at = same(sec.blocks[+bi]) ? +bi : sec.blocks.findIndex(same);
+    return at >= 0 ? { s: sec, bi: at, b: sec.blocks[at] } : is(sec.blocks[+bi]) ? { s: sec, bi: +bi, b: sec.blocks[+bi] } : null;
   }
-  const saveBtn = (s) => { const on = savedGet().includes(s.id); return `<button type="button" class="btn save${on ? ' on' : ''}" data-act="save" data-id="${s.id}" aria-pressed="${on}">${on ? I.starOn : I.star}<span>${on ? '저장됨' : '저장'}</span></button>`; };
+  const tableName = (sec, b) => (b.caption || `${secLabel(sec)}의 표`).replace(/\s+/g, ' ').trim();
+  const savedAll = () => { const x = savedX(); return savedKeys().filter((k) => (isSec(k) ? idx.byId.has(k) : k[0] === 't' ? savedTable(k, x[k]) : x[k])); };
+  const savedGet = () => savedAll().filter(isSec);
+  /** 넣고 빼기. 돌려주는 값: true 넣음, false 뺌, null 그만둠(가득 참·메모 지우기 취소) */
+  function savedToggle(key, meta) {
+    const list = savedKeys(), x = savedX();
+    if (list.includes(key)) {
+      if (x[key] && x[key].m && !window.confirm('적어 둔 메모도 함께 지워집니다. 지울까요?')) return null;
+      delete x[key];
+      store.set('krc.savedx', JSON.stringify(x));
+      store.set('krc.saved', list.filter((k) => k !== key).join(','));
+      return false;
+    }
+    if (list.length >= SAVE_MAX) { toast(`저장은 ${SAVE_MAX}개까지 됩니다 — 저장 목록에서 안 쓰는 것을 지워 주세요`); return null; }
+    if (meta) { x[key] = meta; store.set('krc.savedx', JSON.stringify(x)); }
+    store.set('krc.saved', [key, ...list].join(','));
+    // 브라우저가 자리를 비울 때 저장한 것부터 지우지 않게 부탁한다(들어주지 않아도 저장은 된다)
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 옛 브라우저 */ }
+    return true;
+  }
+  const memoGet = (key) => (savedX()[key] || {}).m || '';
+  function memoSet(key, text) {
+    const x = savedX(), m = text.trim().slice(0, 500);
+    x[key] = Object.assign({}, x[key]);
+    if (m) x[key].m = m; else delete x[key].m;
+    if (!Object.keys(x[key]).length) delete x[key];
+    store.set('krc.savedx', JSON.stringify(x));
+  }
+  // 저장 단추: 절·표·시설이 같이 쓴다. 표·시설은 이름(data-t)·딸린 글(data-s)·구분(data-k)을 함께 적는다
+  const saveBtnFor = (key, meta, what = '') => { const on = savedKeys().includes(key); return `<button type="button" class="btn save${on ? ' on' : ''}" data-act="save" data-id="${esc(key)}"${meta ? ` data-t="${esc(meta.t)}"${meta.s ? ` data-s="${esc(meta.s)}"` : ''}${meta.k ? ` data-k="${esc(meta.k)}"` : ''}` : ''}${what ? ` aria-label="${esc(what)} 저장"` : ''} aria-pressed="${on}">${on ? I.starOn : I.star}<span>${on ? '저장됨' : '저장'}</span></button>`; };
+  const saveBtn = (s) => saveBtnFor(s.id);
+  const saveTableBtn = (s, bi) => { const b = s.blocks[bi], t = tableName(s, b); return saveBtnFor(`t:${s.id}/${bi}`, { t }, t); };
+  /** 메모 칸: 글이 있으면 글(누르면 고치기), 없으면 '메모 쓰기' */
+  const memoHtml = (key, name) => { const m = memoGet(key); return `<div class="memo" data-key="${esc(key)}" data-name="${esc(name || '')}">${m ? `<button type="button" class="memo-t" data-act="memo" aria-label="${esc(name ? name + ' ' : '')}메모 고치기: ${esc(m)}"><span class="k">메모</span><span class="tx">${esc(m)}</span></button>` : `<button type="button" class="linklike memo-add" data-act="memo"${name ? ` aria-label="${esc(name)} 메모 쓰기"` : ''}>+ 메모</button>`}</div>`; };
+  function memoEdit(box) {
+    const key = box.dataset.key, was = memoGet(key);
+    box.innerHTML = `<label><span class="sr">${esc(box.dataset.name)} 메모</span><textarea rows="2" maxlength="500" placeholder="메모 (이 기기에만 저장)">${esc(was)}</textarea></label><span class="memo-b"><button type="button" class="btn primary" data-act="memo-ok">저장</button><button type="button" class="btn" data-act="memo-no">취소</button></span>`;
+    const ta = box.querySelector('textarea');
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(260, ta.scrollHeight + 2)}px`; };
+    box.dataset.was = was;
+    ta.addEventListener('input', () => { fit(); memoSet(key, ta.value); });   // 치는 대로 적어 둔다 — 저장을 누르지 않고 다른 화면으로 가도 남게(취소하면 되돌린다)
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); fit();
+  }
+  function memoDone(box, save) {
+    memoSet(box.dataset.key, save ? box.querySelector('textarea').value : box.dataset.was);
+    const tmp = document.createElement('div');
+    tmp.innerHTML = memoHtml(box.dataset.key, box.dataset.name);
+    const n = tmp.firstChild;
+    box.replaceWith(n);
+    n.querySelector('button').focus();
+    if (save) toast('메모를 저장했습니다');
+  }
   const secLi = (id, extra = '') => { const s = idx.byId.get(id); return `<li><a href="#/s/${id}">${numTag(s.num)}<span class="t">${esc(s.title)}</span><span class="muted">제${s.vol}편</span></a>${extra}</li>`; };
-  /** 홈의 '내 절': 저장한 절 / 최근 본 절 두 갈래 (둘 다 없으면 그리지 않는다) */
-  /* 저장 화면: 저장한 절(지우기 가능) + 최근 본 절 */
+  /** 저장한 것 하나: 이름·딸린 글·주소 */
+  function savedItem(k, x) {
+    if (isSec(k)) { const s = idx.byId.get(k); return { name: [s.num, s.title].filter(Boolean).join(' '), sub: `제${s.vol}편 ${s.volName}`, href: `#/s/${k}`, html: `${numTag(s.num)}<span class="t">${esc(s.title)}</span>` }; }
+    if (k[0] === 't') { const t = savedTable(k, x), name = tableName(t.s, t.b); return { name, sub: `제${t.s.vol}편 ${secLabel(t.s)}`, href: `#/t/${t.s.id}/${t.bi}`, html: `<span class="t">${esc(name)}</span>` }; }
+    return { name: x.t, sub: x.s || '', href: `#/fac?${new URLSearchParams(Object.assign(x.k ? { t: x.k } : {}, { q: x.t, id: k.slice(2) }))}`, html: `<span class="t">${esc(x.t)}</span>` };
+  }
+  const SAVE_HOWTO = '본문·표·시설 카드의 ☆ 저장을 누르면 여기에 모입니다. 저장한 것에는 메모도 적을 수 있습니다(이 기기에만 저장).';
+  /* 저장 화면: 저장한 절·표·시설(메모, 지우기) + 최근 본 절 */
   function viewSaved() {
-    document.title = '저장한 절 — 조사설계실무요령';
-    const saved = savedGet(), recent = recentGet();
-    const rm = (id) => { const s = idx.byId.get(id); return `<button type="button" class="icon-btn" data-act="unsave" data-id="${id}" aria-label="제${s.vol}편 ${esc([s.num, s.title].filter(Boolean).join(' '))} 저장 지우기" title="저장 지우기">${I.x}</button>`; };
+    document.title = '저장 목록 — 조사설계실무요령';
+    const x = savedX(), all = savedAll(), recent = recentGet();
+    const group = (label, keys) => (keys.length ? `<section class="recent mine svg" aria-label="저장한 ${label}"><h2 class="svh">${label} <span class="muted">${keys.length}</span></h2><ul>${keys.map((k) => { const it = savedItem(k, x[k]); return `<li><div class="sv"><a href="${esc(it.href)}">${it.html}<span class="muted">${esc(it.sub)}</span></a><button type="button" class="icon-btn" data-act="unsave" data-id="${esc(k)}" aria-label="${esc(it.name)} 저장 지우기" title="저장 지우기">${I.x}</button></div>${memoHtml(k, it.name)}</li>`; }).join('')}</ul></section>` : '');
     return topbar('', 'all', 'saved') + `<main id="main" class="page"><div class="main saved-page">
-      <div class="pagehead"><p class="eyebrow">SAVED</p><h1>저장한 절</h1></div>
-      <section class="recent mine">${saved.length ? `<ul>${saved.map((id) => secLi(id, rm(id))).join('')}</ul>` : '<p class="muted">아직 저장한 절이 없습니다. 본문 위의 ☆ 저장을 누르면 여기에 모입니다(이 기기에만 저장).</p>'}</section>
+      <div class="pagehead"><p class="eyebrow">SAVED</p><h1>저장 목록</h1>${all.length ? `<button type="button" class="btn" data-act="saved-copy" title="이름·메모·주소를 글로 복사합니다">${I.copy}목록 복사</button>` : ''}</div>
+      ${all.length ? group('절', all.filter(isSec)) + group('표', all.filter((k) => k[0] === 't' && !isSec(k))) + group('시설', all.filter((k) => k[0] === 'f' && !isSec(k))) : `<p class="muted">아직 저장한 것이 없습니다. ${SAVE_HOWTO}</p>`}
       <div class="head" style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><h2 style="margin:8px 0 0;font-size:1.25rem">최근 본 절</h2>${recent.length ? '<button type="button" class="linklike" data-act="recent-clear" aria-label="최근 본 절 모두 지우기">지우기</button>' : ''}</div>
       <section class="recent mine recent-list">${recent.length ? `<ul>${recent.map((id) => secLi(id)).join('')}</ul>` : '<p class="muted">아직 본 절이 없습니다.</p>'}</section>
+      <div data-slot="offline"></div>
     </div></main>${bottomnav('saved')}`;
+  }
+  const siteUrl = (href) => `${location.origin}${location.pathname}${href}`;
+  function savedText() {
+    const x = savedX(), all = savedAll();
+    return ['조사설계실무요령 저장 목록', ...[['절', isSec], ['표', (k) => /^t:/.test(k)], ['시설', (k) => /^f:/.test(k)]].flatMap(([label, f]) => { const ks = all.filter(f); return ks.length ? ['', `[${label}]`, ...ks.flatMap((k) => { const it = savedItem(k, x[k]), m = memoGet(k); return [`- ${it.name} (${it.sub})`, ...(m ? [`  메모: ${m.replace(/\n/g, '\n  ')}`] : []), `  ${siteUrl(it.href)}`]; })] : []; })].join('\n');
   }
 
   /* ---------------- 전체 목차 (7개 편의 장) ---------------- */
@@ -783,8 +858,123 @@
         return `<details class="tocvol"${(set ? set.has(v.id) : wide(1100)) ? ' open' : ''}><summary><span class="vt">제${v.id}편 ${esc(v.name)}</span><span class="muted">${v.year}년 · ${chs.filter((c) => /^제\d+장$/.test(c.num)).length}개 장</span></summary>
           <ul class="children">${chs.map((c) => `<li><a href="#/s/${c.id}">${c.num ? `<span class="cn">${esc(c.num)}</span>` : ''}${esc(c.title)}<span class="muted" style="margin-left:auto">${c.page ? 'p.' + c.page : ''}</span></a></li>`).join('')}</ul></details>`;
       }).join('')}</div>
-      <p class="toc-more"><a href="#/tables">표 모음 →</a><a href="#/3d">3D 그림 →</a><a href="#/terms">용어 사전 →</a></p>
+      <p class="toc-more"><a href="#/tables">표 모음 →</a><a href="#/3d">3D 그림 →</a><a href="#/calc">계산기 →</a><a href="#/terms">용어 사전 →</a></p>
     </div></main>${bottomnav('')}`;
+  }
+
+  /* ---------------- 간단 계산기 (#/calc) — 셈은 js/calc.js, 여기는 화면만 ---------------- */
+  const CALC = window.KRCCalc;
+  // 넣은 값은 주소에 적는다(뒤로 와도, 링크를 보내도 그대로): #/calc?c=manning&w=h&b=3.5&…  일반 계산은 e=식
+  const calcParams = () => parseHash().params;
+  const calcLog = () => { try { const v = JSON.parse(store.get('krc.calc', '[]')); return Array.isArray(v) ? v.filter((x) => Array.isArray(x)).slice(0, 10) : []; } catch (e) { return []; } };
+  function calcPut(p) { try { history.replaceState(history.state, '', `#/calc?${p}`); } catch (e) { /* 아이폰은 30초에 100번 넘게 바꾸면 막는다 — 주소만 늦게 바뀐다 */ } }
+  function calcLogHtml() {
+    const log = calcLog();
+    return log.length ? `<div class="chead"><h2>지난 계산</h2><button type="button" class="linklike" data-act="calc-clear" aria-label="지난 계산 모두 지우기">지우기</button></div><ul>${log.map(([q, a]) => `<li><button type="button" data-act="calc-again" data-e="${esc(q)}"><span>${esc(q)}</span><strong>= ${esc(a)}</strong></button></li>`).join('')}</ul>` : '';
+  }
+  const KEYS = [['C', 'AC', '모두 지우기'], ['(', '(', '괄호 열기'], [')', ')', '괄호 닫기'], ['÷', '÷', '나누기'], ['7'], ['8'], ['9'], ['×', '×', '곱하기'], ['4'], ['5'], ['6'], ['−', '−', '빼기'], ['1'], ['2'], ['3'], ['+', '+', '더하기'], ['0'], ['.', '.', '소수점'], ['B', '⌫', '한 글자 지우기'], ['=', '=', '계산'], ['√', '√', '제곱근'], ['^', 'xʸ', '거듭제곱'], ['π', 'π', '원주율'], ['%', '%', '퍼센트']];
+  function viewCalc(params) {
+    const c = CALC.LIST.find((x) => x.id === params.get('c')), id = c ? c.id : params.get('c') === 'unit' ? 'unit' : '';
+    const name = c ? c.title : id ? '단위 바꾸기' : '일반 계산';
+    document.title = `${c || id ? `${name} — ` : ''}계산기 — 조사설계실무요령`;
+    const chips = [['', '일반 계산'], ...CALC.LIST.map((x) => [x.id, x.name]), ['unit', '단위 바꾸기']];
+    let body = '';
+    if (c) {
+      const mode = c.modes ? (c.modes.find((m) => m[0] === params.get('w')) || c.modes[0])[0] : '';
+      const sec = idx.byId.get(c.src[0]);
+      body = `<div class="calc2"><form class="ccard cform" data-c="${c.id}" data-w="${mode}" autocomplete="off">
+          ${c.modes ? `<div class="cmodes" role="group" aria-label="구할 값">${c.modes.map(([k, l]) => `<button type="button" data-act="calc-mode" data-w="${k}" aria-pressed="${k === mode}">${esc(l)}</button>`).join('')}</div>` : ''}
+          ${c.fields(mode).map((f) => { const val = params.has(f.k) ? params.get(f.k) : f.def || ''; return `<div class="cf"><label for="cf-${f.k}">${esc(f.label)}${f.unit ? ` <span class="muted">(${esc(f.unit)})</span>` : ''}</label><input id="cf-${f.k}" name="${f.k}" value="${esc(val)}" maxlength="60" placeholder="${esc(/^[\d./]+$/.test(f.ph) ? `예: ${f.ph}` : f.ph)}" aria-describedby="ch-${f.k}"><p class="ch" id="ch-${f.k}" data-hint="${esc(f.hint || '')}">${esc(f.hint || '')}</p></div>`; }).join('')}
+          <p class="cf-b"><button type="button" class="btn" data-act="calc-reset">지우기</button></p></form>
+        <section class="ccard cout" aria-label="계산 결과"><div class="cres" aria-live="polite"></div>
+          <div class="csrc"><p class="cfm">${esc(c.formula)}</p><p><a href="#/s/${c.src[0]}?at=${c.src[1]}">본문 식 보기 — 제${sec.vol}편 ${esc(secLabel(sec))}</a></p>${c.tables.map(([sid, bi, l]) => `<p><a href="#/t/${sid}/${bi}">${esc(l)} 표</a></p>`).join('')}</div></section></div>`;
+    } else if (id) {
+      const gi = Math.max(0, CALC.UNITS.findIndex((u) => u[0] === params.get('g'))), [g, us] = CALC.UNITS[gi], from = us.some((u) => u[0] === params.get('u')) ? params.get('u') : us[0][0];
+      body = `<form class="ccard cunit" data-g="${esc(g)}" autocomplete="off"><div class="cmodes" role="group" aria-label="단위 종류">${CALC.UNITS.map((u) => `<button type="button" data-act="calc-unit" data-g="${esc(u[0])}" aria-pressed="${u[0] === g}">${esc(u[0])}</button>`).join('')}</div>
+        <div class="curow"><label class="sr" for="cu-v">바꿀 값</label><input id="cu-v" value="${esc(params.has('v') ? params.get('v') : '1')}" maxlength="60"><label class="sr" for="cu-u">단위</label><select id="cu-u">${us.map((u) => `<option${u[0] === from ? ' selected' : ''}>${esc(u[0])}</option>`).join('')}</select></div><div class="cres" aria-live="polite"></div></form>`;
+    } else {
+      body = `<div class="calc2"><form class="ccard cplain" autocomplete="off"><label class="sr" for="ce">계산할 식</label><input id="ce" value="${esc(params.get('e') || '')}" maxlength="200" placeholder="예: (3.5+0.9)×0.6" autocapitalize="off" spellcheck="false"${matchMedia('(pointer: coarse)').matches ? ' inputmode="none"' : ''}>
+          <p class="cans" aria-live="polite"></p><div class="ckeys">${KEYS.map(([k, l, a]) => `<button type="button" data-act="calc-key" data-k="${k}"${a ? ` aria-label="${a}"` : ''}${/[÷×−+=]/.test(k) ? ` class="${k === '=' ? 'eq' : 'op'}"` : ''}>${l || k}</button>`).join('')}</div></form>
+        <section class="ccard clog" aria-label="지난 계산">${calcLogHtml()}</section></div>`;
+    }
+    return topbar('', 'all', 'calc') + `<main id="main" class="page"><div class="main calc-page">
+      <div class="pagehead"><p class="eyebrow">CALCULATOR</p><h1>계산기</h1></div>
+      <nav class="chips" aria-label="계산 종류">${chips.map(([k, l]) => `<a href="#/calc${k ? `?c=${k}` : ''}"${k === id ? ' aria-current="true"' : ''}>${l}</a>`).join('')}</nav>
+      ${c ? `<h2 class="ctitle">${esc(c.title)}</h2>` : ''}${body}
+      ${c ? '<p class="muted cnote">본문의 식에 넣은 값을 그대로 셈한 참고용 결과입니다. 식의 적용 조건과 계수는 본문에서 확인하세요. 칸에는 1/3000, 0.5*60 같은 식도 넣을 수 있습니다.</p>' : ''}
+    </div></main>${bottomnav('')}`;
+  }
+  function calcSetup() {
+    const on = app.querySelector('.chips [aria-current]');
+    if (on && on.parentNode.scrollWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 60;   // 폰: 고른 종류가 보이게
+    calcRun();
+  }
+  /** 넣은 값으로 다시 셈한다. keep: 주소는 그대로 */
+  function calcRun() {
+    const form = app.querySelector('.cform'), unit = app.querySelector('.cunit'), plain = app.querySelector('.cplain');
+    if (form) {
+      const c = CALC.LIST.find((x) => x.id === form.dataset.c), mode = form.dataset.w, raw = {};
+      form.querySelectorAll('input').forEach((i) => { raw[i.name] = i.value; });
+      const r = CALC.read(c, mode, raw), out = app.querySelector('.cres');
+      form.querySelectorAll('input').forEach((i) => { const p = document.getElementById(`ch-${i.name}`), bad = r.bad[i.name]; i.toggleAttribute('aria-invalid', !!bad); if (bad) i.setAttribute('aria-invalid', 'true'); p.classList.toggle('bad', !!bad); p.textContent = bad || p.dataset.hint; });
+      if (Object.keys(r.bad).length) { out.innerHTML = '<p class="muted">붉게 표시된 칸을 고치면 결과가 나옵니다.</p>'; return; }
+      if (r.left.length) { out.innerHTML = `<p class="muted">${r.left.length > 3 ? '값을 넣으면 결과가 바로 나옵니다.' : `남은 값: ${esc(r.left.join(', '))}`}</p>`; return; }
+      const o = c.run(r.v, mode);
+      if (o.error) { out.innerHTML = `<p class="bad">${esc(o.error)}</p>`; return; }
+      const row = ([l, v, u, main, note]) => `<div${main ? ' class="big"' : ''}><dt>${esc(l)}</dt><dd><strong>${esc(CALC.fmt(v))}</strong> ${esc(u || '')}${note ? `<small>${esc(note)}</small>` : ''}</dd></div>`;
+      out.innerHTML = `<dl>${o.rows.map(row).join('')}</dl>${(o.notes || []).filter(Boolean).map((n) => `<p class="cwarn">${esc(n)}</p>`).join('')}<p><button type="button" class="btn" data-act="calc-copy">${I.copy}결과 복사</button></p>`;
+      out.dataset.copy = [c.title, `식: ${c.formula}`, ...c.fields(mode).filter((f) => (raw[f.k] || '').trim()).map((f) => `${f.label} = ${raw[f.k].trim()}${f.unit ? ' ' + f.unit : ''}`), '→ 결과', ...o.rows.map(([l, v, u, , note]) => `${l} = ${CALC.fmt(v)}${u ? ' ' + u : ''}${note ? ` (${note})` : ''}`), ...(o.notes || []).filter(Boolean).map((n) => `※ ${n}`), `근거: 조사설계실무요령 제${idx.byId.get(c.src[0]).vol}편 ${secLabel(idx.byId.get(c.src[0]))}`].join('\n');
+    } else if (unit) {
+      const us = CALC.UNITS.find((u) => u[0] === unit.dataset.g)[1], from = us.find((u) => u[0] === unit.querySelector('select').value), out = unit.querySelector('.cres');
+      let v;
+      try { v = CALC.evaluate(unit.querySelector('input').value); } catch (e) { out.innerHTML = '<p class="muted">바꿀 값을 숫자나 식으로 넣으세요.</p>'; return; }
+      out.innerHTML = `<dl>${us.filter((u) => u !== from).map((u) => `<div><dt>${esc(u[0])}</dt><dd><strong>${esc(CALC.fmtFull(Number((v * from[1] / u[1]).toPrecision(7))))}</strong></dd></div>`).join('')}</dl>`;
+    } else if (plain) {
+      const t = plain.querySelector('input').value.trim(), out = plain.querySelector('.cans');
+      out.classList.remove('bad');
+      if (!t) { out.textContent = ''; return; }
+      try { out.textContent = `= ${CALC.fmtFull(CALC.evaluate(t))}`; } catch (e) { out.textContent = ''; }   // 치는 동안에는 덜 끝난 식을 나무라지 않는다
+    }
+  }
+  let calcT = 0;
+  const calcSoon = () => { clearTimeout(calcT); calcT = setTimeout(calcSave, 400); };   // 치는 동안에는 미룬다 — 주소를 너무 자주 바꾸면 브라우저가 막고, 그 뒤의 화면 이동까지 듣지 않는다
+  function calcSave() {   // 넣은 값을 주소에
+    clearTimeout(calcT); calcT = 0;
+    if (parseHash().parts[0] !== 'calc' || !app.querySelector('.calc-page')) return;
+    const form = app.querySelector('.cform'), unit = app.querySelector('.cunit'), plain = app.querySelector('.cplain'), p = new URLSearchParams();
+    if (form) { p.set('c', form.dataset.c); if (form.dataset.w) p.set('w', form.dataset.w); form.querySelectorAll('input').forEach((i) => { const f = i.value.trim(); if (f !== i.defaultValue || f) p.set(i.name, f); }); } else if (unit) { p.set('c', 'unit'); p.set('g', unit.dataset.g); p.set('u', unit.querySelector('select').value); p.set('v', unit.querySelector('input').value.trim()); } else if (plain && plain.querySelector('input').value.trim()) p.set('e', plain.querySelector('input').value.trim());
+    calcPut(p);
+  }
+  function calcEqual() {   // 일반 계산의 '=': 답을 지난 계산에 남기고 식 칸에 답을 넣어 이어서 셈하게
+    const i = document.getElementById('ce'), q = i.value.trim(), out = app.querySelector('.cans');
+    if (!q) return;
+    let v;
+    try { v = CALC.evaluate(q); } catch (e) { out.classList.add('bad'); out.textContent = `${e.message} — 식을 확인하세요`; return; }
+    const a = CALC.fmtFull(v);
+    if (a !== q) { store.set('krc.calc', JSON.stringify([[q, a], ...calcLog().filter((x) => x[0] !== q)].slice(0, 10))); app.querySelector('.clog').innerHTML = calcLogHtml(); }
+    i.value = a; i.setSelectionRange(a.length, a.length);
+    out.textContent = `${q.replace(/=$/, '')} =`;
+    calcSave();
+  }
+  function calcKey(k) {
+    const i = document.getElementById('ce');
+    if (k === '=') { calcEqual(); return; }
+    let [a, b] = [i.selectionStart, i.selectionEnd];
+    if (a === null) a = b = i.value.length;
+    if (k === 'C') i.value = '';
+    else if (k === 'B') { if (a === b && a > 0) a--; i.value = i.value.slice(0, a) + i.value.slice(b); } else { i.value = i.value.slice(0, a) + k + i.value.slice(b); a += k.length; }
+    if (k === 'C') a = 0;
+    i.setSelectionRange(a, a);
+    i.scrollLeft = i.scrollWidth;
+    calcRun(); calcSoon();
+  }
+  app.addEventListener('input', (e) => { if (e.target.closest('.calc-page')) { calcRun(); calcSoon(); } });
+  document.addEventListener('click', (e) => { if (calcT && e.target.closest && e.target.closest('a')) calcSave(); }, true);   // 다른 화면으로 가기 전에 마저 적어 둔다(뒤로 오면 그대로)
+  app.addEventListener('submit', (e) => { if (e.target.closest('.calc-page')) { e.preventDefault(); if (e.target.matches('.cplain')) calcEqual(); } });
+  /** 검색어에 맞는 계산기를 결과 위에 한 줄로 */
+  function calcHitHtml(q) {
+    const h = CALC.find(q);
+    return h ? `<p class="m3hit">${I.calc}<span class="k">계산기</span>${h.all ? '<a href="#/calc">계산기 열기</a>' : h.list.map((c) => `<a href="#/calc?c=${c.id}">${esc(c.title)}</a>`).join('')}</p>` : '';
   }
 
   /* ---------------- 홈 ---------------- */
@@ -792,7 +982,7 @@
     document.title = '조사설계실무요령';
     return `<header class="home-top"><div class="in">
         <a class="brand" href="#/">${ORG} <small>조사설계실무요령</small></a>
-        <nav class="nav" aria-label="주 메뉴"><a href="#/terms">용어</a><a href="#/flow">업무 흐름</a><a href="#/fac">시설정보</a><a href="#/toc">목차</a><a href="#/tables">표 모음</a><a href="#/3d">3D 그림</a><a href="#/saved">저장한 절</a>${scaleBtn}</nav>${scaleBtnM}
+        <nav class="nav" aria-label="주 메뉴"><a href="#/terms">용어</a><a href="#/flow">업무 흐름</a><a href="#/fac">시설정보</a><a href="#/toc">목차</a><a href="#/tables">표 모음</a><a href="#/3d">3D 그림</a><a href="#/calc">계산기</a><a href="#/saved">저장 목록</a>${scaleBtn}</nav>${scaleBtnM}
       </div></header>
       <main id="main" class="home-main">
         <section class="hero" aria-label="검색">
@@ -804,7 +994,7 @@
           <div class="head"><div><p class="eyebrow">BROWSE</p><h2>시설·분야로 찾기</h2></div><a href="#/flow">업무 흐름으로 보기 →</a></div>
           <div class="tiles">${FACILITIES.map(([n, id, d]) => `<a class="tile" href="#/s/${id}"><span class="ic">${fac(d)}</span>${n}</a>`).join('')}</div>
         </section>
-        <nav class="homelinks" aria-label="바로가기"><a href="#/toc">${I.list}전체 목차</a><a href="#/tables">${I.table || I.list}표 모음</a><a href="#/3d">${I.cube}3D 그림</a><a href="#/saved">${I.bookmark}저장한 절</a></nav>
+        <nav class="homelinks" aria-label="바로가기"><a href="#/toc">${I.list}목차</a><a href="#/tables">${I.table || I.list}표 모음</a><a href="#/3d">${I.cube}3D 그림</a><a href="#/calc">${I.calc}계산기</a><a href="#/saved">${I.bookmark}저장 목록</a></nav>
       </main>
       <footer class="src">${esc(SOURCE_LINE)}</footer>${bottomnav('home')}`;
   }
@@ -851,6 +1041,11 @@
       ...(r.fixed || []).map(([a, b]) => `‘${esc(a)}’ → <strong>‘${esc(b)}’</strong>${roOf(b)} 고쳐 찾았습니다.`),
       ...(missed.length && r.hits.length ? [`${missed.map((w) => `‘${esc(asTyped(w))}’`).join(', ')} — 실무요령에 없는 말이라 빼고 찾았습니다.`] : []),
     ];
+    // 비슷한 원문 말: 결과가 있으면 알림 줄 끝에 한 줄로, 없으면 '찾지 못했습니다' 상자 맨 위에 단추로
+    const dym = idx.didYouMean(q, GL.map((g) => g.t));
+    const swapQ = (w, x) => { const i = q.toLowerCase().indexOf(w); return i >= 0 ? q.slice(0, i) + x + q.slice(i + w.length) : x; };
+    const dymHref = (w, x) => `#/search?${new URLSearchParams(Object.assign({ q: swapQ(w, x) }, scope !== 'all' ? { scope } : {}))}`;
+    if (r.hits.length) dym.forEach(([w, xs]) => tells.push(`‘${esc(asTyped(w))}’ 대신 혹시 ${xs.map((x) => `<a class="dym" href="${dymHref(w, x)}">${esc(x)}</a>`).join(' · ')}${josa(xs[xs.length - 1], '을', '를')} 찾으셨나요?`));
     const tellLine = tells.length ? `<p class="tell" role="status">${tells.join('<br>')}</p>` : '';
     const numCards = numHits.slice(0, 7).map((s) => `<a class="titlehit" href="#/s/${s.id}"><span class="k">절 번호</span><span class="t">${numTag(s.num)}<span class="tt">${esc(s.title)}</span></span><span class="path">${esc(idx.path(s).join(' › '))}${s.page ? ' · p.' + s.page : ''}</span></a>`).join('');
     const titleCards = r.titleHits.map((s) => `<a class="titlehit" href="#/s/${s.id}?q=${q2(q)}"${s.title_raw && s.title_raw !== s.title ? ` title="원문 표기 ‘${esc(s.title_raw)}’"` : ''}><span class="k">제목 일치</span><span class="t">${numTag(s.num)}<span class="tt">${S.highlight(s.title, r.alts)}</span></span><span class="path">${esc(idx.path(s).join(' › '))}${s.page ? ' · p.' + s.page : ''}</span></a>`).join('');
@@ -883,7 +1078,8 @@
     const nothing = !vTotal && !numCards && !defHit;
     const filteredOut = !r.hits.length && vTotal > 0;   // 고른 편에만 없을 때(옛 주소 등)
     const emptyHtml = `<section class="empty card noresult"><p class="big">실무요령 본문에서 ‘${esc(q)}’${josa(q, '을', '를')} 찾지 못했습니다</p>
-        <p class="muted">이렇게 찾아보세요 — 짧은 낱말, 절 번호, 다른 표기</p>
+        ${dym.length ? `<p class="dymq">혹시 이 말을 찾으셨나요?</p><p class="ex dyms">${dym.flatMap(([w, xs]) => xs.map((x) => `<a class="btn primary" href="${dymHref(w, x)}">${esc(swapQ(w, x))}</a>`)).slice(0, 4).join('')}</p>` : ''}
+        <p class="muted">${dym.length ? '아니면 ' : ''}이렇게 찾아보세요 — 짧은 낱말, 절 번호, 다른 표기</p>
         <p class="ex">${['저수지', '물넘이', '여유고', '4.2.1'].map((x) => `<a class="tchip" href="#/search?q=${q2(x)}">${x}</a>`).join('')}</p>
         <p class="go"><a href="#/terms?q=${q2(q)}">${I.book}용어 사전에서 찾기</a><a href="#/fac?q=${q2(q)}">${I.dam}시설정보에서 찾기</a><a href="#/toc">${I.list}전체 목차</a></p></section>`;
     const more = listHits.length > shown.length ? `<a class="btn" style="align-self:center" href="#/search?${new URLSearchParams({ q, scope, v: [...vols].join(','), page: page + 1 })}">결과 더 보기 (${listHits.length - shown.length}개 남음)</a>` : '';
@@ -894,7 +1090,7 @@
         <div class="reshead"><p class="eyebrow">RESULTS · ${r.hits.length.toLocaleString('ko-KR')}</p><h1>‘${esc(q)}’ 검색 결과</h1></div>
         ${tellLine}${vchips}${sumLine}
         <div class="summary"><span class="muted">본문 ${r.total.toLocaleString('ko-KR')}문단에 나옴</span>${notes.join('')}</div>
-        ${facSlot}${defHit ? defCard(defHit) : ''}${scope === 'body' ? '' : m3HitHtml(q)}${numCards}${titleCards}
+        ${facSlot}${defHit ? defCard(defHit) : ''}${scope === 'body' ? '' : calcHitHtml(q) + m3HitHtml(q)}${numCards}${titleCards}
         ${items ? `<ol class="results">${items}</ol>${more}` : nothing ? (facFound ? emptyMini : emptyHtml) : filteredOut ? `<p class="empty card">고른 편에는 ‘${esc(q)}’${josa(q, '이', '가')} 없습니다. <a href="${vHref(0)}">전체 편에서 보기 (${vTotal}개 절)</a></p>` : ''}
       </div>
       <aside class="side">
@@ -1367,6 +1563,8 @@
         if (/^([가-하]|\d+)\.\s/.test(t) && t.length < 60) cls = 'sub';
         else if (cls && isSubHead(t, next)) cls = 'item sub2';   // '1) 댐 높이'처럼 이름만 있는 줄 — 긴 절을 훑을 때 눈에 걸리게 굵게
         out.push(`<p data-bi="${bi}"${cls ? ` class="${cls}"` : ''}>${linkRefs(renderRuns(b, alts), s, bi)}</p>`);
+        const calc = CALC.LIST.find((c) => c.src[0] === s.id && c.src[1] === bi);   // 계산기가 있는 공식 바로 아래
+        if (calc) out.push(`<p class="calclink"><a class="btn" href="#/calc?c=${calc.id}">${I.calc}이 식 계산하기</a></p>`);
       } else if (b.t === 'table') {
         if (b.rows * b.cols <= 1 && !b.caption) {
           const c = b.cells[0];   // 한 칸짜리 표 = 원문의 글상자. 수식·첨자가 있으면 runs로 그린다(수식 문법이 그대로 보이지 않게)
@@ -1381,7 +1579,7 @@
         }
         const cards = tableCards(b, alts);   // 폰: 넓은 표는 카드로(전환 단추)
         const grid = `<figure${inline ? '' : ` data-bi="${bi}"`}${cards ? ` class="cardable${tview() === 'grid' ? ' as-grid' : ''}"` : ''}><figcaption><span>${inline ? '글자로 옮긴 표' : b.caption ? hl(b.caption) : '표'}</span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">${I.copy}표 복사</button>${cards ? tviewBtn() : ''}<a class="btn" href="#/t/${s.id}/${bi}">크게 보기</a>${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${(s.pdf_blocks && s.pdf_blocks[bi]) || pageAtBlock(s, bi)}" title="원문 쪽 창에서 이 표가 있는 쪽을 엽니다">${I.doc}원문</button>` : ''}</span></figcaption>
+          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">${I.copy}표 복사</button>${cards ? tviewBtn() : ''}<a class="btn" href="#/t/${s.id}/${bi}">크게 보기</a>${saveTableBtn(s, bi)}${canPane(s) ? `<button type="button" class="btn" data-act="pdf-at" data-page="${(s.pdf_blocks && s.pdf_blocks[bi]) || pageAtBlock(s, bi)}" title="원문 쪽 창에서 이 표가 있는 쪽을 엽니다">${I.doc}원문</button>` : ''}</span></figcaption>
           <div class="tblwrap">${renderTable(b, alts)}</div>${cards}</figure>`;
         // 표로 짠 그림(흐름도·도면): 그림을 보이고, 찾기·복사에 쓰는 표는 그 아래 접어 둔다
         out.push(inline ? figCard(s, bi, b.caption, `<details class="figtext"${hit(b.cells.map((c) => S.plainText(c))) ? ' open' : ''}><summary>글자로 보기(표)</summary>${grid}</details>`, hl) : grid);
@@ -1398,6 +1596,27 @@
     });
     return out.join('');
   }
+  /* 옛 제도·기준 이름 알림(data/notices.js): 원문은 그대로 두고, 그 말이 나오는 절 위에 지금 이름을 알린다.
+     제도가 바뀐 것(main)은 펼쳐서, 이름만 바뀐 것은 한 줄로 접어서 */
+  const NOTICE = window.KRC_NOTICES;
+  const yearTag = (v) => `<span class="yr">${v.year}년 개정판</span>`;
+  function noticesOf(s) {
+    if (!NOTICE || s.chapter === 'ref') return [];
+    const t = s.normTitle + '\n' + s.normBody;
+    return NOTICE.LIST.filter((n) => (n.ids || []).some((i) => s.id === i || s.id.startsWith(i + '.')) || (n.re.test(t) && !(n.unless && n.unless.test(t))))
+      .map((n) => (n.list ? Object.assign({}, n, { old: [...new Set(s.paras.flatMap((p) => p[0].match(NOTICE_NAMES) || []).map((w) => w.replace(/\s+/g, ' ')))].filter((w, i, a) => a.findIndex((x) => S.norm(x) === S.norm(w)) === i).slice(0, 4).join(' · ') || '설계기준 · 시방서' }) : n));
+  }
+  // 한 묶음(KDS·KCS)으로 바뀐 기준은 그 절에 실제로 나온 이름을 적는다
+  const NOTICE_NAMES = /하천\s*(?:설계|시설)\s*기준|하천공사\s*표준\s*시방서|댐\s*(?:설계|시설)\s*기준|콘크리트\s*구조\s*설계\s*기준|콘크리트\s*표준\s*시방서|도로교\s*(?:설계\s*기준|표준\s*시방서)|구조물\s*기초\s*설계\s*기준|항만\s*및\s*어항\s*설계\s*기준|항만시설물?\s*설계\s*기준/g;
+  function noticeHtml(s) {
+    const list = noticesOf(s);
+    if (!list.length) return '';
+    const v = volOf(s), main = list.some((n) => n.main), refs = [...new Set(list.flatMap((n) => n.ref))].map((k) => NOTICE.REFS[k]);
+    const body = `<ul>${list.map((n) => `<li><span class="o">${esc(n.old)}</span><span class="n"><span class="sr">지금은 </span><span aria-hidden="true">→ </span><strong>${esc(n.now)}</strong>${n.when ? ` <span class="muted">${esc(n.when)}부터</span>` : ''}</span></li>`).join('')}</ul>
+      <p class="muted">본문은 ${v.year}년 개정판 그대로입니다. 적용하기 전에 현행 내용을 확인하세요: ${refs.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join(' · ')} <span class="nw">(${esc(NOTICE.CHECKED)} 확인)</span></p>`;
+    return `<details class="oldnote${main ? ' key' : ''}"${main ? ' open' : ''}><summary>${main ? '지금은 바뀐 제도가 나오는 절입니다' : `이름이 바뀐 ${list.every((n) => n.ref[0] === 'kcsc') ? '기준이' : list.some((n) => n.ref[0] === 'kcsc') ? '법령·기준이' : '법령·기관이'} 나옵니다`}</summary>${body}</details>`;
+  }
+
   function viewReader(id, params) {
     const s = idx.byId.get(id);
     if (!s) document.title = '절을 찾을 수 없습니다 — 조사설계실무요령';
@@ -1433,7 +1652,7 @@
     const next = v.sections[s.order + 1];
     const path = idx.path(s);
     // 폰 머리줄: ← · 절 번호·제목 · 차례 · ⋯ (검색칸·목차·경로가 본문을 밀어내지 않게. 넓은 화면은 그대로)
-    const rhead = `<header class="rhead"><button type="button" class="icon-btn" data-act="back" aria-label="뒤로">${I.back}</button><span class="rt">${esc([s.num, s.title].filter(Boolean).join(' '))}</span><button type="button" class="rbtn" data-act="outline" aria-haspopup="dialog">${I.outline}차례</button><span class="rmenu-wrap"><button type="button" class="icon-btn" data-act="rmenu" aria-label="이 절 메뉴" aria-controls="rmenu" aria-expanded="false">${I.dots}</button><div class="rmenu" id="rmenu" aria-label="이 절 메뉴" hidden><button type="button" data-act="cite" data-id="${s.id}">${I.copy}출처 복사</button>${canShare() ? `<button type="button" data-act="link">${I.share}공유</button>` : ''}<button type="button" data-act="find-in">${I.search}이 절에서 찾기</button><button type="button" data-act="linkcopy">${I.link}링크 복사</button><button type="button" data-act="save" data-id="${s.id}">${I.star || I.bookmark}${savedGet().includes(s.id) ? '저장에서 빼기' : '이 절 저장'}</button><button type="button" data-act="scale">${I.text}글자 크기</button><a href="#/saved">${I.bookmark}저장한 절</a><button type="button" data-act="search-jump">${I.search}새 검색</button></div></span></header>`;
+    const rhead = `<header class="rhead"><button type="button" class="icon-btn" data-act="back" aria-label="뒤로">${I.back}</button><span class="rt">${esc([s.num, s.title].filter(Boolean).join(' '))}</span><button type="button" class="rbtn" data-act="outline" aria-haspopup="dialog">${I.outline}차례</button><span class="rmenu-wrap"><button type="button" class="icon-btn" data-act="rmenu" aria-label="이 절 메뉴" aria-controls="rmenu" aria-expanded="false">${I.dots}</button><div class="rmenu" id="rmenu" aria-label="이 절 메뉴" hidden><button type="button" data-act="cite" data-id="${s.id}">${I.copy}출처 복사</button>${canShare() ? `<button type="button" data-act="link">${I.share}공유</button>` : ''}<button type="button" data-act="find-in">${I.search}이 절에서 찾기</button><button type="button" data-act="linkcopy">${I.link}링크 복사</button><button type="button" data-act="save" data-id="${s.id}">${I.star || I.bookmark}${savedGet().includes(s.id) ? '저장에서 빼기' : '이 절 저장'}</button><button type="button" data-act="scale">${I.text}글자 크기</button><a href="#/saved">${I.bookmark}저장 목록</a><button type="button" data-act="search-jump">${I.search}새 검색</button></div></span></header>`;
     return topbar(q, 'all', 'toc', '', 'has-rhead') + rhead + `<main id="main" class="page">
       <nav class="toc" aria-label="목차"><details${wide(1100) ? ' open' : ''}>
         <summary>목차 — 제${v.id}편 ${esc(v.name)} · ${esc(curCh.num)} ${esc(curCh.title)}</summary>
@@ -1442,7 +1661,7 @@
         <ul>${tocItems}</ul>
       </details></nav>
       <article class="article">
-        <p class="path" style="margin:0"><span class="pfull">${esc(path.join(' › '))}<span class="pgm">${s.page ? ` · 원문 p.${s.page}~` : ''}</span></span><span class="pshort">${esc([...new Set([path[0] ? path[0].replace(/^(제\d+편).*$/, '$1') : '', path.length > 1 ? path[path.length - 1] : ''])].filter(Boolean).join(' · '))}${s.page ? ` · p.${s.page}` : ''}</span></p>
+        <p class="path" style="margin:0"><span class="pfull">${esc(path.join(' › '))}<span class="pgm">${s.page ? ` · 원문 p.${s.page}~` : ''}</span></span><span class="pshort">${esc([...new Set([path[0] ? path[0].replace(/^(제\d+편).*$/, '$1') : '', path.length > 1 ? path[path.length - 1] : ''])].filter(Boolean).join(' · '))}${s.page ? ` · p.${s.page}` : ''}</span>${yearTag(v)}</p>
         <h1>${numTag(s.num)}<span class="tt">${esc(s.title)}</span></h1>${rawLine}
         <div class="toolbar">
           <span class="muted" style="margin-right:6px">${s.page ? `원문 p.${s.page}~` : s.page_between ? `원문 p.${s.page_between[0]}~${s.page_between[1]} 사이 (목차에 없는 절)` : s.pdf ? `원문 PDF ${s.pdf}쪽~` : '원문 쪽 정보 없음'}</span>
@@ -1452,6 +1671,7 @@
           <span class="rmenu-wrap tmore"><button type="button" class="btn" data-act="rmenu" aria-label="이 절 메뉴" aria-controls="tmenu" aria-expanded="false">${I.dots}</button><div class="rmenu" id="tmenu" aria-label="이 절 메뉴" hidden><button type="button" data-act="find-in">${I.search}이 절에서 찾기</button><button type="button" data-act="link">${canShare() ? `${I.share}공유` : `${I.link}링크 복사`}</button><button type="button" data-act="print">${I.print}인쇄</button></div></span>
           ${q ? `<span class="hitnav" data-q="${esc(q)}"><span class="ht"><span class="hq">‘${esc(q)}’</span> <span class="hn"><strong data-hitpos>0</strong> / <span data-hittotal>0</span></span></span><button type="button" data-act="hit-prev" aria-label="이전 찾은 말">${I.up}</button><button type="button" data-act="hit-next" aria-label="다음 찾은 말">${I.down}</button><button type="button" class="hit-off" data-act="hit-off" aria-label="찾은 말 표시 끄기">${I.x}</button></span>` : ''}
         </div>
+        ${noticeHtml(s)}${savedKeys().includes(s.id) ? memoHtml(s.id, s.title) : ''}
         ${resumeAt ? `<p class="resume"><a href="#/s/${s.id}?at=${resumeAt}">지난번 읽던 곳으로 ↓</a></p>` : ''}
         <div class="content">${rawNote}${s.blocks.length ? renderBlocks(s, alts) : (kids.length ? `<p class="muted">이 ${s.level === 1 ? '장' : '절'}은 아래 절로 이루어져 있습니다.</p>${kidList()}` : rawNote ? '' : '<p class="muted">이 절은 본문이 없습니다 — 아래 이전·다음 절로 이동하세요.</p>')}</div>${kidsAfter}
         <p class="print-cite">출처: ${esc(citation(s))}</p>
@@ -1694,18 +1914,20 @@
     document.title = `${b.caption || `${secLabel(s)}의 표`} — 조사설계실무요령`;
     const tvCards = tableCards(b, []);
     return topbar('', 'all', 'tables') + `<main id="main" class="page"><div class="main">
-      <p class="path" style="margin:0"><span class="pfull">${esc(idx.path(s).join(' › '))} › ${esc(secLabel(s))}</span><span class="pshort">제${s.vol}편 · ${esc(secLabel(s))}</span>${pageRef(s, bi) ? ' · ' + pageRef(s, bi) : ''}</p>
+      <p class="path" style="margin:0"><span class="pfull">${esc(idx.path(s).join(' › '))} › ${esc(secLabel(s))}</span><span class="pshort">제${s.vol}편 · ${esc(secLabel(s))}</span>${pageRef(s, bi) ? ' · ' + pageRef(s, bi) : ''}${yearTag(volOf(s))}</p>
       <h1 class="tv-title">${esc(b.caption || `${secLabel(s)}의 표`)}</h1>
       <div class="toolbar tv-tools" style="border:0;margin:0;padding:0">
         <button type="button" class="btn outline" data-act="cite" data-id="${s.id}" data-bi="${bi}" data-extra="${esc(b.caption || '')}">${I.copy}출처 복사</button>
         <button type="button" class="btn" data-act="copy-table" data-id="${s.id}" data-bi="${bi}">엑셀로 복사</button>
         <button type="button" class="btn" data-act="csv" data-id="${s.id}" data-bi="${bi}">CSV 내려받기</button>
         ${tvCards ? tviewBtn() : ''}
+        ${saveTableBtn(s, +bi)}
         <a class="btn" href="#/s/${s.id}?at=${+bi}">본문에서 보기</a>
         <button type="button" class="btn" data-act="link">${canShare() ? `${I.share}공유` : `${I.link}링크 복사`}</button>
         ${pdfToggle(s, (s.pdf_blocks && s.pdf_blocks[+bi]) || pageAtBlock(s, +bi))}
         <label class="btn tv-find">${I.search}<span class="sr">표 안에서 찾기</span><input data-act="tfilter" type="search" spellcheck="false" autocomplete="off" placeholder="표 안에서 찾기"></label>
       </div>
+      ${savedKeys().includes(`t:${s.id}/${+bi}`) ? memoHtml(`t:${s.id}/${+bi}`, tableName(s, b)) : ''}
       ${FIGS[`${s.id}/${+bi}`] ? figCard(s, +bi, b.caption, '', esc) : ''}
       <p class="tv-count" role="status" aria-live="polite"></p>
       ${tvCards ? `<div class="tv-card cardable${tview() === 'grid' ? ' as-grid' : ''}">` : ''}<div class="tv-wrap">${renderTable(b, [], ' id="tv"')}</div>${tvCards}${tvCards ? '</div>' : ''}
@@ -1927,7 +2149,8 @@
         <div class="fbody">
           ${specs ? `<dl class="spec">${specs}</dl>` : ''}
           ${r[8] || r[9] ? `<p class="fcall">${r[9] ? `<a class="btn" href="tel:${esc(r[9].replace(/[^\d]/g, ''))}">${I.phone}<span>${r[8] ? esc(r[8]) + '지사 ' : ''}<span class="nw">${esc(r[9])}</span></span></a>` : `<span class="muted">관리: ${esc(r[8])}지사</span>`}</p>` : ''}
-          <div class="facts">${g.map(([id, label]) => `<a class="btn outline" href="#/s/${id}">설계 기준: ${esc(label)}</a>`).join('')}${bizOf(r) != null ? `<a class="btn" href="#/flow?b=${bizOf(r)}">업무 흐름에서 보기</a>` : ''}<a class="btn" href="https://rawris.ekr.or.kr/selectFacList.do" target="_blank" rel="noopener" title="RAWRIS 시설 검색에서 시설명으로 찾아보세요">RAWRIS ↗</a></div>
+          ${savedKeys().includes(`f:${r[0]}`) ? memoHtml(`f:${r[0]}`, r[1]) : ''}
+          <div class="facts">${saveBtnFor(`f:${r[0]}`, { t: r[1], s: [type.key === '양배수장' && r[7] && r[7] !== '미상' ? `${r[7]}장` : type.label, r[3], r[4]].filter(Boolean).join(' · '), k: type.key }, r[1])}${g.map(([id, label]) => `<a class="btn outline" href="#/s/${id}">설계 기준: ${esc(label)}</a>`).join('')}${bizOf(r) != null ? `<a class="btn" href="#/flow?b=${bizOf(r)}">업무 흐름에서 보기</a>` : ''}<a class="btn" href="https://rawris.ekr.or.kr/selectFacList.do" target="_blank" rel="noopener" title="RAWRIS 시설 검색에서 시설명으로 찾아보세요">RAWRIS ↗</a></div>
           <p class="muted" style="margin:0;font-size:.875rem">표준코드 ${esc(r[0])} · 자료 기준 ${esc(F.dates[type.key] || '')}</p>
         </div></details></li>`;
     };
@@ -2103,6 +2326,7 @@
       case 'saved': html = viewSaved(); break;
       case 'toc': html = viewToc(params); break;
       case '3d': html = view3d(); break;
+      case 'calc': html = viewCalc(params); break;
       default: html = viewHome();
     }
     // 떠나는 화면의 위치를 적고, 돌아온 화면(번호가 이미 있는 항목)이면 그 위치로
@@ -2185,6 +2409,8 @@
       const key = `${parts[1]}/${parts[2]}`;
       go3d(key, null, app.querySelector(`.m3card[data-key="${key}"]`));
     }
+    if (parts[0] === 'saved') offlineBox();
+    if (parts[0] === 'calc') calcSetup();
     const askMain = typeof hash !== 'string' && app.querySelector('main[data-ask]');
     if (askMain) startAsk(askMain);
   }
@@ -2273,9 +2499,9 @@
     function update() {
       const q = input.value.trim();
       const big = wide(700);
-      if (!q) {   // 빈 칸을 누르면: 최근 검색 · 저장한 절 (이 기기에만 남는 기록)
+      if (!q) {   // 빈 칸을 누르면: 최근 검색 · 저장한 것 (이 기기에만 남는 기록)
         const rq = rqGet().slice(0, big ? 6 : 4);
-        const sv = savedGet().slice(0, big ? 3 : 2).map((id) => idx.byId.get(id));
+        const sx = savedX(), sv = savedAll().slice(0, big ? 3 : 2).map((k) => savedItem(k, sx[k]));
         if (!rq.length && !sv.length) return close();
         const parts = [];
         if (rq.length) {
@@ -2283,8 +2509,8 @@
           rq.forEach((x) => parts.push(`<div class="optrow" role="none"><a class="opt" role="option" href="#/search?q=${q2(x)}">${I.clock}<span>${esc(x)}</span></a><button type="button" class="rq-del" data-rq="${esc(x)}" tabindex="-1" aria-hidden="true" title="최근 검색에서 지우기">${I.x}</button></div>`));
         }
         if (sv.length) {
-          parts.push(`<span class="grp${rq.length ? ' sep' : ''}" role="presentation">저장한 절</span>`);
-          sv.forEach((s) => parts.push(`<a class="opt" role="option" href="#/s/${s.id}">${numTag(s.num)}<span>${esc(s.title)}</span><span class="where">제${s.vol}편</span></a>`));
+          parts.push(`<span class="grp${rq.length ? ' sep' : ''}" role="presentation">저장한 것</span>`);
+          sv.forEach((it) => parts.push(`<a class="opt" role="option" href="${esc(it.href)}">${it.html.replace('<span class="t">', '<span>')}<span class="where">${esc(it.sub.split(' ')[0].replace(/·$/, ''))}</span></a>`));
         }
         return show(parts);
       }
@@ -2665,30 +2891,53 @@
       return;
     }
     if (act === 'save') {
-      const on = savedToggle(el.dataset.id);
-      app.querySelectorAll(`[data-act="save"][data-id="${el.dataset.id}"]`).forEach((b) => {
+      const key = el.dataset.id, d = el.dataset;
+      const on = savedToggle(key, d.t ? Object.assign({ t: d.t }, d.s ? { s: d.s } : {}, d.k ? { k: d.k } : {}) : null);
+      if (on === null) return;
+      app.querySelectorAll('[data-act="save"]').forEach((b) => {
+        if (b.dataset.id !== key) return;
         b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
         b.innerHTML = b.classList.contains('btn') ? `${on ? I.starOn : I.star}<span>${on ? '저장됨' : '저장'}</span>` : `${I.star}${on ? '저장에서 빼기' : '이 절 저장'}`;
       });
-      toast(on ? (wide(700) ? '저장했습니다 — 위 메뉴의 ‘저장한 절’에서 다시 열 수 있습니다' : '저장했습니다 — ⋯ 메뉴의 ‘저장한 절’에서 다시 열 수 있습니다') : '저장을 지웠습니다');
+      // 메모 칸: 저장하면 바로 적을 수 있게 단추 줄 아래에 (본문 속 표는 자리가 좁아 저장 목록·표 화면에서)
+      const old = [...app.querySelectorAll('main .memo')].find((m) => m.dataset.key === key);
+      if (!on && old) old.remove();
+      const bar = on && !old && (el.closest('.facts') || (parseHash().parts[0] === 't' ? app.querySelector('.tv-tools') : isSec(key) ? app.querySelector('.article .toolbar') : null));
+      if (bar) bar.insertAdjacentHTML(bar.classList.contains('facts') ? 'beforebegin' : 'afterend', memoHtml(key, d.t || ''));
+      toast(on ? (wide(700) ? '저장했습니다 — 위 메뉴의 ‘저장 목록’에서 다시 열 수 있습니다' : '저장했습니다 — 홈의 ‘저장 목록’에서 다시 열 수 있습니다') : '저장을 지웠습니다');
       return;
     }
+    if (act === 'memo') { memoEdit(el.closest('.memo')); return; }
+    if (act === 'memo-ok' || act === 'memo-no') { memoDone(el.closest('.memo'), act === 'memo-ok'); return; }
+    if (act === 'calc-key') { calcKey(el.dataset.k); return; }
+    if (act === 'calc-copy') { copyText(app.querySelector('.cres').dataset.copy, '결과를 복사했습니다'); return; }
+    if (act === 'calc-again') { const i = document.getElementById('ce'); i.value = el.dataset.e; calcRun(); calcSave(); return; }
+    if (act === 'calc-clear') { store.set('krc.calc', '[]'); app.querySelector('.clog').innerHTML = ''; document.getElementById('ce').focus(); return; }
+    if (act === 'calc-mode' || act === 'calc-reset' || act === 'calc-unit') {
+      calcSave();
+      const p = act === 'calc-reset' ? new URLSearchParams({ c: calcParams().get('c') }) : calcParams();
+      if (act === 'calc-mode') { const q = calcParams(); q.set('w', el.dataset.w); calcPut(q); } else if (act === 'calc-unit') { p.set('c', 'unit'); p.set('g', el.dataset.g); p.delete('u'); calcPut(p); } else { if (calcParams().get('w')) p.set('w', calcParams().get('w')); calcPut(p); }
+      const y = window.scrollY, sel = act === 'calc-reset' ? '.cform input' : `[data-act="${act}"][aria-pressed="true"]`;
+      render(location.hash);
+      window.scrollTo(0, y);
+      const f = app.querySelector(sel);
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === 'figs-all') { figsAll(el); return; }
+    if (act === 'saved-copy') { copyText(savedText(), '저장 목록을 복사했습니다'); return; }
     if (act === 'unsave') {
-      savedToggle(el.dataset.id);
-      const li = el.closest('li');
-      const next = li && (li.nextElementSibling || li.previousElementSibling);
-      const list = li && li.parentElement;
-      if (li) li.remove();
-      const f = next && next.querySelector('[data-act="unsave"]');
-      if (f) f.focus();
-      else if (list && !list.children.length) {   // 마지막 하나를 지우면 안내 문구로, 초점은 제목으로
-        list.outerHTML = '<p class="muted">저장한 절이 없습니다. 본문 위의 ☆ 저장을 누르면 여기에 모입니다(이 기기에만 저장).</p>';
-        const h = app.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
-      }
+      if (savedToggle(el.dataset.id) === null) return;
+      const btns = [...app.querySelectorAll('[data-act="unsave"]')], at = btns.indexOf(el);
+      const y = window.scrollY;
+      render('#/saved');
+      window.scrollTo(0, y);
+      const left = app.querySelectorAll('[data-act="unsave"]');
+      const f = left[Math.min(at, left.length - 1)] || app.querySelector('h1');
+      if (f) { if (f.tagName === 'H1') f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }
       toast('저장을 지웠습니다');
       return;
     }
-    // (홈의 '저장한 절/최근 본 절' 고르기는 홈 단순화로 없어졌다)
     if (act === 'search-jump') {
       const inp = [...app.querySelectorAll('form[data-form="search"] input[name="q"]')].find((x) => x.offsetParent !== null);
       e.preventDefault();
@@ -2818,7 +3067,88 @@
     // 검색칸·편 고르기 등에서 누른 Esc는 원문 창을 닫지 않는다
     if (e.key === 'Escape' && paneEl() && !e.defaultPrevented && !(e.target.closest && e.target.closest('input, select, textarea'))) { holdPlace(null, () => closePane()); dropLayer('pane'); if (wide(1100)) store.set('krc.pdfpane', '0'); }
   });
+  /* ---------------- 오프라인 (sw.js) ---------------- */
+  const CACHE = 'krc-guide-';
+  const off = { ready: false, reg: null, busy: false };
+  const figKeys = Object.keys(FIGS);
+  async function figCount() {   // 담아 둔 본문 그림 수
+    const names = (await caches.keys()).filter((k) => k.startsWith(`${CACHE}fig-`));
+    return names.length ? (await (await caches.open(names[0])).keys()).length : 0;
+  }
+  /** 저장 목록 화면 아래 '인터넷 없이 보기' 상자 */
+  async function offlineBox() {
+    const slot = app.querySelector('[data-slot="offline"]');
+    if (!slot || !OFFLINE || !('serviceWorker' in navigator)) return;
+    let n = 0;
+    try { n = await figCount(); } catch (e) { return; }
+    if (!slot.isConnected || off.busy) return;
+    const all = figKeys.length, done = n >= all;
+    slot.innerHTML = `<section class="offbox"><h2>인터넷 없이 보기</h2>
+      <p>${off.ready ? '<strong>준비됨</strong> — 본문·표·검색·용어·시설정보·3D 그림·계산기는 인터넷이 끊겨도 열립니다.' : '이 기기에 담는 중입니다. 잠시 뒤부터 인터넷이 끊겨도 열립니다.'}</p>
+      <p class="muted">본문 그림은 ${done ? `${all}개를 모두 담았습니다.` : `본 것만 담습니다(${all}개 가운데 ${n}개).`} 원문 쪽도 본 것만 담습니다.</p>
+      ${off.ready && !done ? `<button type="button" class="btn" data-act="figs-all">본문 그림 모두 담기 (약 ${FIG_MB}MB)</button>` : ''}<p class="offp" role="status"></p></section>`;
+  }
+  const FIG_MB = 18;   // web/fig 전체 크기
+  async function figsAll(btn) {
+    if (off.busy) return;
+    off.busy = true; btn.disabled = true;
+    const queue = figKeys.slice(), all = queue.length;
+    let ok = 0, bad = 0;
+    const say = (t) => { const p = app.querySelector('.offp'); if (p) p.textContent = t; };
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (queue.length && bad < 8) {
+        try { const r = await fetch(figSrc(queue.shift())); if (!r.ok) throw new Error(r.status); await r.blob(); ok++; } catch (e) { bad++; }
+        if (ok % 10 === 0) say(`담는 중… ${ok} / ${all}`);
+      }
+    }));
+    off.busy = false;
+    if (bad) { btn.disabled = false; say(''); toast('그림을 다 담지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요'); } else toast('본문 그림을 모두 담았습니다');
+    setTimeout(offlineBox, 300);
+  }
+  function offlineBar(html) {   // 화면 아래 알림 막대(새 내용)
+    let bar = document.querySelector('.offbar');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'offbar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+    bar.innerHTML = html;
+  }
+  function useNew(reg) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    reg.waiting.postMessage('use-new');
+  }
+  async function offlineSetup() {
+    if (!OFFLINE || !('serviceWorker' in navigator)) return;
+    const sw = navigator.serviceWorker;
+    try {
+      const had = !!sw.controller;
+      // 지난번에 받아 둔 새 내용이 있으면 여는 김에 바꾼다(쓰는 중에는 저절로 바꾸지 않는다)
+      const before = had && await sw.getRegistration();
+      if (before && before.waiting) { useNew(before); return; }
+      const reg = off.reg = await sw.register('sw.js');
+      sw.ready.then(() => { off.ready = true; offlineBox(); });
+      const watch = (w) => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller && reg.waiting) offlineBar(`<span>새 내용이 올라왔습니다.</span><button type="button" class="btn primary" data-off="new">새로 고침</button><button type="button" class="btn" data-off="later">나중에</button>`); }); };
+      watch(reg.installing);
+      reg.addEventListener('updatefound', () => watch(reg.installing));
+    } catch (e) { /* 등록하지 못하면 예전처럼 인터넷으로만 */ }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-off]');
+    if (!b) return;
+    const bar = b.closest('.offbar');
+    if (b.dataset.off === 'new' && off.reg && off.reg.waiting) useNew(off.reg);
+    if (bar) bar.remove();
+  });
+  window.addEventListener('offline', () => toast(OFFLINE && off.ready ? '인터넷이 끊겼습니다 — 담아 둔 내용으로 계속 볼 수 있습니다' : '인터넷이 끊겼습니다'));
+  // 받지 못한 그림(담아 두지 않은 그림·원문 쪽): 깨진 그림 대신 까닭을 알리고, 연결되면 다시 받는다
+  document.addEventListener('error', (e) => {
+    const im = e.target;
+    if (!im || im.tagName !== 'IMG' || !/^(fig|pdf-img)\//.test(im.getAttribute('src') || '')) return;
+    const box = im.closest('button, .pz-body, figure') || im.parentElement;
+    if (box) { box.classList.add('noimg'); box.dataset.noimg = navigator.onLine === false ? '인터넷이 끊겨 이 그림을 받지 못했습니다' : '그림을 받지 못했습니다'; }
+  }, true);
+  document.addEventListener('load', (e) => { const im = e.target; if (im && im.tagName === 'IMG') { const b = im.closest('.noimg'); if (b) b.classList.remove('noimg'); } }, true);
+  window.addEventListener('online', () => document.querySelectorAll('.noimg img').forEach((im) => { const u = im.getAttribute('src'); im.removeAttribute('src'); im.setAttribute('src', u); }));
+
   window.addEventListener('hashchange', render);
   render();
+  offlineSetup();
   window.KRCApp = { render, index: idx };   // 점검·디버깅용
 })();
