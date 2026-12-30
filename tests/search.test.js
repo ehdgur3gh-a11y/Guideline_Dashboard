@@ -40,4 +40,10 @@ for (const [w, o] of [['내용연수', '내구연한'], ['수리계산서', '수
 }
 for (const [w, id] of [['단위도', '5-7.3.1'], ['단가산출서', '6-4.2'], ['전동기 출력 계산', '1-5.4.9'], ['선의 종류', '7-2.9'], ['블래니 크리들', '5-5.1.3']]) assert.strictEqual(idx.search(w).hits[0].s.id, id, w);
 assert.deepStrictEqual(idx.search('물넘이').swapped, [], '원문에 있는 말은 바꿔 찾았다고 하지 않는다');
+// 원문에 없는 말은 비슷한 원문 말을 '혹시?'로 묻는다(저절로 고친 말·원문에 있는 말·현장 말은 묻지 않는다) — 검토 34차
+for (const [q, want] of [['여유구', '여유고'], ['물넘기', '물넘이'], ['펌프 용랑', '용량'], ['배수갑믄', null], ['여유고', null], ['스마트팜', null], ['드론 측량', null], ['성주댐', null], ['1234', null], ['', null]]) {
+  const d = idx.didYouMean(q, ['여유고', '물넘이', '조도계수']);
+  assert(want ? d.length && d[0][1][0] === want : !d.length, q + ' → ' + JSON.stringify(d));
+}
+assert(idx.search('제잡비율').hits.length, '제잡비율');
 console.log('OK');

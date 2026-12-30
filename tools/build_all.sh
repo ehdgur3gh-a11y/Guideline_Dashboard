@@ -20,6 +20,8 @@ node tests/search.test.js
 node tests/eq.test.js
 node tests/search_edge.test.js | tail -2
 node tests/data.test.js | tail -2
+node tests/notices.test.js | tail -2
+node tests/calc.test.js
 node tests/eval_search.js | head -2
 node tests/eval_paraphrase.js | head -1
 node tests/server.test.js | tail -1

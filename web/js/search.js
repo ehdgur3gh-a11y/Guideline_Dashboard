@@ -71,7 +71,7 @@
     '토량변화율': ['체적의변화율', '체적환산계수'], '토량환산계수': ['체적환산계수'], '암거배수': ['속도랑배수'], '바닥높이': ['바닥표고'], '백호': ['굴삭기'], '백호우': ['굴삭기'], '포크레인': ['굴삭기'], '굴착기': ['굴삭기'],
     '내용연수': ['내구연한'], '내구연수': ['내구연한'], '수리계산서': ['수리계산'], '구조계산서': ['구조계산'], '예정공정표': ['공정계획'], '공정표': ['공정계획'],
     '매설깊이': ['피복토의두께', '토피두께'], '매설심도': ['피복토의두께', '토피두께'], '이음길이': ['이음및정착길이'], '겹이음': ['이음및정착길이'], '비용편익비': ['b/c'], '비용편익': ['b/c'],
-    '토질주상도': ['지질주상도'], '토지보상': ['용지보상', '용지매수'], '유지관리도로': ['관리용도로'], '제잡비': ['제경비', '간접공사비'],
+    '토질주상도': ['지질주상도'], '토지보상': ['용지보상', '용지매수'], '유지관리도로': ['관리용도로'], '제잡비': ['제경비', '간접공사비'], '제잡비율': ['제경비', '간접공사비'],
     '역사이펀': ['잠관'], '역사이폰': ['잠관'], '역싸이펀': ['잠관'], '단위도': ['단위유량도'], '단위도법': ['단위유량도'], '조직용수량': ['수로손실'],
     '제수밸브': ['제수변'], '공기밸브': ['공기변'], '에어밸브': ['공기변', '공기밸브'], '단가산출서': ['단가산출', '일위대가'], '일위대가표': ['일위대가'], '수량산출서': ['수량산출'],
     '블래니': ['blaney'], '블레니': ['blaney'], '블레이니': ['blaney'], '크리들': ['criddle'], '레이어': ['layer'],
@@ -316,6 +316,60 @@
       if (!best) return variants;
       fixed.push([w, best]);
       return [best];
+    }
+
+    /** 원문에 없는 말과 비슷한 원문 낱말(많아야 n개) — '여유구' → 여유고, '물넘기' → 물넘이. 고쳐 찾지는 않고 '혹시?'로만 묻는다
+        extra: 용어 사전 이름처럼 더 견줄 말 */
+    nearWords(word, extra = [], n = 3) {
+      const w0 = norm(word), forms = [...new Set([w0, norm(stripEnding(w0))])].filter((w) => /^[가-힣]{2,12}$/.test(w));   // '배소로'처럼 '로'가 조사가 아닌 말도 있어 둘 다
+      if (!forms.length) return [];
+      const jamo = (s) => Array.from(s).flatMap((ch) => { const c = ch.charCodeAt(0) - 0xAC00; return [['cho', Math.floor(c / 588)], ['jung', Math.floor(c / 28) % 21], ['jong', c % 28]].filter((x) => x[0] !== 'jong' || x[1]); });
+      const cost = (a, b) => (a[0] === b[0] ? (a[1] === b[1] ? 0 : near(a[0], a[1], b[1]) ? 0.5 : 1) : 2);
+      const out = new Map();
+      const put = (x, d, freq) => { const o = out.get(x); if (!o || d < o.d) out.set(x, { x, d, freq }); };
+      const tryWord = (w, A, max, x, freq) => {
+        if (x === w0 || Math.abs(x.length - w.length) > 1 || !/^[가-힣]{2,}$/.test(x)) return;
+        if (x.length >= 3 && w.length === x.length + 1 && w.startsWith(x)) { put(x, 1, freq); return; }   // 끝에 한 글자가 더 붙은 말
+        const B = jamo(x);
+        if (Math.abs(A.length - B.length) > max) return;
+        let prev = B.map((_, j) => j + 1); prev.unshift(0);
+        for (let i = 1; i <= A.length; i++) {
+          const row = [i];
+          let low = i;
+          for (let j = 1; j <= B.length; j++) { row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost(A[i - 1], B[j - 1])); if (row[j] < low) low = row[j]; }
+          if (low > max) return;
+          prev = row;
+        }
+        if (prev[B.length] <= max) put(x, prev[B.length], freq);
+      };
+      // 이름으로 쓰는 말(용어 사전·동의어·시설)은 흔한 말로 친다 — '물넘이'처럼 '이'로 끝나는 이름이 조사로 잘려 빠지지 않게
+      const names = new Set([...extra, ...SYNONYMS.flat(), ...Object.keys(FACILITY)].map(norm));
+      const words = [...[...names].map((x) => [x, 40]), ...[...this.vocab].filter(([x, f]) => f >= 3 && !names.has(x) && stripEnding(x) === x)];
+      for (const w of forms) {
+        const A = jamo(w), max = w.length === 2 ? 0.5 : w.length === 3 ? 1 : w.length < 6 ? 1.5 : 2;
+        for (const [x, f] of words) tryWord(w, A, max, x, f);
+      }
+      // 가까운 것 먼저, 같으면 길이·첫 글자가 같은 것, 자주 나오는 것 — 찾으면 결과가 나오는 말만
+      const list = [...out.values()].sort((p, q) => p.d - q.d || (q.x.length === w0.length) - (p.x.length === w0.length) || (q.x[0] === w0[0]) - (p.x[0] === w0[0]) || q.freq - p.freq).slice(0, 8);
+      const got = [];
+      for (const { x } of list) { if (got.length >= n) break; if (!got.some((y) => y.startsWith(x)) && (extra.some((t) => norm(t) === x) || this.search(x).hits.length)) got.push(x); }
+      return got;
+    }
+
+    /** '혹시 이 말을 찾으셨나요?' — 원문에 없는 낱말마다 [친 낱말, 비슷한 말들]. 저절로 고쳐 찾았거나 바꿔 찾은 말은 묻지 않는다 */
+    didYouMean(q, extra) {
+      const pq = parseQuery(q), fixed = [];
+      const out = [];
+      for (const v of pq.terms) {
+        const g = expand(v);
+        if (v[0].length < 2 || g.synonym.length || this.df(v.map(norm)) > 0) continue;
+        fixed.length = 0;
+        this.split(v).forEach((x) => this.fixTypo(x, fixed));
+        if (fixed.length) continue;
+        const near = this.nearWords(v[0], extra);
+        if (near.length) out.push([v[0], near]);
+      }
+      return out;
     }
 
     /** 키워드 묶음이 들어 있는 절 수 (제목·본문) */
